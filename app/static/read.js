@@ -1286,8 +1286,43 @@ async function needsRebuild(message) {
       ? (R.textOnly ? "Read it here meanwhile. " : "") + "Read along opens by itself when it’s done."
       : audio ? "Whisper listens to the audiobook and writes down its text, with the time of every word. "
         + "Without a graphics card that takes a while; this page opens Read along by itself when it’s done."
-      : R.textOnly ? "Read it here now. Voice it to listen along, with every word lit up as it’s read."
-      : `${message} A rebuild voices it again with the same voice and chapters, and records when each word is spoken.` }));
+        : R.textOnly ? "Read it here now. Voice it to listen along, with every word lit up as it’s read."
+        : `${message} A rebuild voices it again with the same voice and chapters, and records when each word is spoken.` }));
+  // Units are saved independently. While the full audiobook and word map are
+  // still being assembled, let the reader follow the visible text manually to
+  // the contiguous audio prefix already on disk.
+  if (R.textOnly && busy && !audio) {
+    const live = el("audio", { controls: true, preload: "none", hidden: true });
+    const hint = el("p", { class: "hint", textContent: "The first part is still being voiced. Refresh in a moment." });
+    const refresh = el("button", { type: "button", class: "quiet", textContent: "Refresh available audio" });
+    const load = async () => {
+      refresh.disabled = true;
+      const url = `/api/books/${bookId}/audio?live=${Date.now()}`;
+      try {
+        const res = await fetch(url, { method: "HEAD", cache: "no-store" });
+        if (!res.ok) {
+          live.hidden = true;
+          hint.textContent = "The first part is still being voiced. Refresh in a moment.";
+          return;
+        }
+        const at = live.currentTime || 0;
+        live.hidden = false;
+        live.src = url;
+        live.addEventListener("loadedmetadata", () => {
+          if (at > 0) live.currentTime = at;
+        }, { once: true });
+        live.load();
+        hint.textContent = "Listen to the generated part while you read. Refresh as more audio becomes available; word highlighting starts when the complete audiobook is assembled.";
+      } catch {
+        hint.textContent = "Couldn’t check for generated audio. Try refreshing.";
+      } finally {
+        refresh.disabled = false;
+      }
+    };
+    refresh.addEventListener("click", load);
+    load();
+    status.append(hint, live, refresh);
+  }
   if (!busy) {
     status.append(rebuild);
     rebuild.addEventListener("click", async () => {

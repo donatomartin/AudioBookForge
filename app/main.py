@@ -865,12 +865,126 @@ def read_page(book_id: str):
 
 @app.get("/api/books/{book_id}/audio")
 def stream_audio(book_id: str):
-    """The finished file for the player: the right type, and seekable (Range)."""
+    """The finished file, or a contiguous prefix while a book is being voiced."""
     book = require_book(book_id)
-    if not book["output"] or not Path(book["output"]).exists():
-        raise HTTPException(404, "The finished file isn’t there. Rebuild the book.")
-    path = Path(book["output"])
+    path = Path(book["output"]) if book["output"] else None
+    if path is None or not path.exists():
+        path = progressive_audio(book_id) if book["status"] == "voicing" else None
+    if path is None:
+        raise HTTPException(404, "No generated audio is available yet.")
     return FileResponse(path, media_type=AUDIO_TYPES.get(path.suffix.lstrip("."), "application/octet-stream"))
+
+
+@app.head("/api/books/{book_id}/audio")
+def audio_ready(book_id: str):
+    """Cheap check for the reader: is there anything to play yet?
+
+    Building the live prefix is a side effect of the GET; this reports whether
+    it exists without downloading the file.
+    """
+    stream_audio(book_id)
+    return Response(status_code=204)
+
+
+_live_lock = threading.Lock()
+
+
+def progressive_audio(book_id: str) -> Path | None:
+    """Build a seekable WAV from the current voice's *contiguous* units only.
+
+    The units folder also holds audio from earlier voices and edits. Looking up
+    the exact unit key for this book's voice, speed and text is what keeps the
+    live track from playing someone else's old narration. Units can finish out
+    of order, so never expose later audio before an earlier gap: the reader can
+    play from the beginning while the worker keeps generating the rest.
+    """
+    book = db.get_book(book_id)
+    voice = voices.get(book["voice"]) if book else None
+    if voice is None:
+        return None
+    voice = voices.with_mood(voice, book["mood"])
+    speed = float(book["speed"] or 1.0)
+    folder = book_dir(book_id)
+    unit_dir = folder / "units"
+
+    paths: list[Path] = []
+    for chapter in db.chapters(book_id):
+        if not chapter["include"]:
+            continue
+        idx = chapter["idx"]
+        try:
+            text = (folder / "text" / f"{idx:04d}.txt").read_text(encoding="utf-8")
+        except OSError:
+            break
+        units, _sources, _display = textprep.plan_units(chapter["title"], text)
+        missing = False
+        for number, items in enumerate(units):
+            key = textprep.unit_key(voice["key"], speed, items)
+            path = unit_dir / f"{idx:04d}-{number:04d}-{key}.wav"
+            if not path.exists():
+                missing = True
+                break
+            paths.append(path)
+        if missing:
+            break
+    with _live_lock:
+        return _live_track(unit_dir, paths, voice["key"])
+
+
+def _live_track(unit_dir: Path, paths: list[Path], voice_key: str) -> Path | None:
+    """One WAV that grows as units arrive, appended in place rather than recopied."""
+    import hashlib
+    import json
+
+    import soundfile as sf
+
+    if not paths:
+        return None
+    unit_dir.mkdir(parents=True, exist_ok=True)
+    tag = hashlib.sha1(voice_key.encode()).hexdigest()[:10]
+    live = unit_dir / f"live-prefix-{tag}.wav"
+    manifest = unit_dir / f"live-prefix-{tag}.json"
+    # The first version of this feature used a single unkeyed file, which could
+    # belong to a previous voice. It is ours, so remove it.
+    (unit_dir / "live-prefix.wav").unlink(missing_ok=True)
+    count = len(paths)
+    state = None
+    try:
+        state = json.loads(manifest.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        pass
+    if live.exists() and state and state.get("count") == count:
+        return live
+    if live.exists() and state and 0 <= int(state.get("count", -1)) < count:
+        try:
+            with sf.SoundFile(live, "r+") as out:
+                rate, channels = out.samplerate, out.channels
+                out.seek(0, sf.SEEK_END)
+                for path in paths[int(state["count"]):]:
+                    with sf.SoundFile(path) as source:
+                        if source.samplerate != rate or source.channels != channels:
+                            raise ValueError("unit format changed")
+                        for block in source.blocks(blocksize=65536):
+                            out.write(block)
+            manifest.write_text(json.dumps({"count": count, "rate": rate, "channels": channels}),
+                                encoding="utf-8")
+            return live
+        except (OSError, RuntimeError, ValueError):
+            live.unlink(missing_ok=True)  # a half-appended file is useless
+    tmp = unit_dir / f".live-prefix-{tag}.part.wav"
+    with sf.SoundFile(paths[0]) as first:
+        rate, channels = first.samplerate, first.channels
+    with sf.SoundFile(tmp, "w", samplerate=rate, channels=channels, subtype="PCM_16") as out:
+        for path in paths:
+            with sf.SoundFile(path) as source:
+                if source.samplerate != rate or source.channels != channels:
+                    continue
+                for block in source.blocks(blocksize=65536):
+                    out.write(block)
+    os.replace(tmp, live)
+    manifest.write_text(json.dumps({"count": count, "rate": rate, "channels": channels}),
+                        encoding="utf-8")
+    return live
 
 
 @app.get("/api/books/{book_id}/readalong")
