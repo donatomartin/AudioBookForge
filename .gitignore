@@ -1,5 +1,6 @@
 data/
 output/
+models/
 voicelab-data/
 clone-hf/
 clone-data/
