@@ -288,8 +288,8 @@ def relisten(project_id: str) -> None:
     with transaction() as c:
         c.execute("DELETE FROM clips WHERE project_id = ?", (project_id,))
         c.execute("UPDATE sources SET status = 'queued', done_until = 0, last_end = 0, gaps = NULL,"
-                  " message = 'Waiting to be heard again' WHERE project_id = ? AND status IN ('done', 'analyzing', 'queued')",
-                  (project_id,))
+                   " message = 'Waiting to be heard again' WHERE project_id = ? AND status IN ('done', 'analyzing', 'queued', 'failed')",
+                   (project_id,))
         c.execute("UPDATE projects SET updated = ? WHERE id = ?", (time.time(), project_id))
 
 

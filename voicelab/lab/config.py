@@ -51,6 +51,10 @@ FORGE_CSS = Path(_env("FORGE_CSS", str(APP_DIR.parent / "app" / "static" / "app.
 # and voices are trained with Piper as before.
 CLONE_URL = _env("CLONE_URL")
 CLONE_TOKEN = _env("CLONE_TOKEN", _env("SHARE_TOKEN"))
+VOICE_LANGUAGE = _env("VOICE_LANGUAGE", "English")
+VOICE_LANGUAGE_CODE = {"chinese": "zh", "english": "en", "japanese": "ja", "korean": "ko",
+                       "german": "de", "french": "fr", "russian": "ru", "portuguese": "pt",
+                       "spanish": "es", "italian": "it"}.get(VOICE_LANGUAGE.lower(), "en")
 CLONE_RATE = 24000  # reference clips are cut at the rate the clone server works at
 CLONE_REF_MIN, CLONE_REF_MAX = 8.0, 14.0  # seconds: a reference clip's length
 CLONE_CANDIDATES = _int("CLONE_CANDIDATES", 4)  # clips tried as the reference, each making a sample

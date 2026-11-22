@@ -171,8 +171,17 @@ def set_model(slug: str, model: str) -> None:
 
 
 # The same passage for every voice, about 10 seconds read aloud, so they're easy to compare.
-SAMPLE_TEXT = ("It was the kind of evening that made the whole town slow down. The lights came on one by one, "
-               "and somewhere down the street a screen door opened, and someone called a name.")
+SAMPLE_TEXTS = {
+    "spanish": ("Era una de esas tardes en que todo el pueblo parecía detenerse. Las luces se encendieron una a una, "
+                "y alguien llamó un nombre al otro lado de la calle."),
+    "english": ("It was the kind of evening that made the whole town slow down. The lights came on one by one, "
+                "and somewhere down the street a screen door opened, and someone called a name."),
+}
+
+
+def sample_text() -> str:
+    """Comparison passage in the language selected for new voice profiles."""
+    return SAMPLE_TEXTS.get(config.VOICE_LANGUAGE.strip().lower(), SAMPLE_TEXTS["english"])
 
 
 def sample_path(slug: str) -> Path:
@@ -194,7 +203,7 @@ def make_sample(slug: str) -> Path:
     if out.exists() and out.stat().st_mtime >= model.stat().st_mtime:
         return out
     voice = PiperVoice.load(str(model), use_cuda=False)
-    media.write_wav(out, quality.synthesize(voice, SAMPLE_TEXT), voice.config.sample_rate)
+    media.write_wav(out, quality.synthesize(voice, sample_text()), voice.config.sample_rate)
     return out
 
 

@@ -289,6 +289,17 @@ def patch_project(project_id: str, body: ProjectPatch):
         fields["picking"] = int(body.picking)
     if fields:
         db.update_project(project_id, **fields)
+    # A project made before Spanish clone support may have failed at the old
+    # English-only language gate. Switching it to Qwen retries its recordings
+    # immediately, without requiring the user to upload them again.
+    switched_to_clone = body.model is not None and clone.effective_model({**project, "model": body.model}) != clone.PIPER
+    language_rejection = "rather than English" in (project.get("message") or "") or any(
+        "rather than English" in (source.get("message") or "") for source in db.sources(project_id))
+    if switched_to_clone and language_rejection and db.sources(project_id):
+        db.relisten(project_id)
+        db.update_project(project_id, readiness=None, reference=None, status="analyzing", progress=0.0,
+                          message="Listening again in Spanish for Qwen cloning")
+        db.add_job(project_id, "analyze")
     if body.picking is not None and bool(body.picking) != bool(project.get("picking")):
         # Picking needs everything heard: what was skipped as plenty is heard now.
         if body.picking and jobs.hear_everything(project_id) and project["status"] not in TRAINING:
@@ -751,7 +762,8 @@ def use_clone(project_id: str, clip_id: int):
         else voices.free_slug(project["name"])
     voices.install_clone(slug, ref, candidate["text"], {
         "name": project["name"], "model": model, "project": project_id, "clip": clip_id,
-        "match": candidate["likeness"]}, sample=clone.sample_path(project_id, model, clip_id))
+        "match": candidate["likeness"], "language": config.VOICE_LANGUAGE},
+        sample=clone.sample_path(project_id, model, clip_id))
     db.update_project(project_id, voice_slug=slug, status="done", progress=1.0,
                       message=f"Cloned with {clone.label(model)} and in Forge’s voice list (picked by ear).")
     return project_json(db.get_project(project_id), full=True)

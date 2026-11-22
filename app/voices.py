@@ -16,7 +16,10 @@ from .clone import MODELS as CLONE_MODELS
 ENGINE_GROUPS = {"kokoro": "Kokoro (most natural)", "piper": "Piper (fastest)"}
 CUSTOM_GROUP = "Your voices"
 KOKORO_LANG_TO_ISO = {"a": "en", "b": "en", "e": "es", "f": "fr", "h": "hi",
-                      "i": "it", "j": "ja", "p": "pt", "z": "zh"}
+                       "i": "it", "j": "ja", "p": "pt", "z": "zh"}
+QWEN_LANG_TO_ISO = {"chinese": "zh", "english": "en", "japanese": "ja", "korean": "ko",
+                    "german": "de", "french": "fr", "russian": "ru", "portuguese": "pt",
+                    "spanish": "es", "italian": "it"}
 
 
 def _custom_stamp() -> tuple[int, ...]:
@@ -164,7 +167,9 @@ def language(voice: dict) -> str:
     if voice["engine"] == "kokoro":
         return KOKORO_LANG_TO_ISO.get(voice.get("lang", "a"), "en")
     if voice["engine"] == "clone":
-        return "en"  # Qwen3-TTS takes a language name; the voice creator makes English voices
+        # Qwen uses language names while Whisper QA needs an ISO 639-1 code.
+        raw = str(voice.get("language") or "English").strip().lower()
+        return QWEN_LANG_TO_ISO.get(raw, raw[:2] or "en")
     return voice.get("language") or voice.get("model", "en")[:2]
 
 

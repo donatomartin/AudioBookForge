@@ -49,6 +49,7 @@
             <button type="button" class="quiet" id="new-empty">Start without files</button>
           </div>
         </section>
+        <p class="hint name-note"><strong>Spanish own voice:</strong> choose a Qwen3-TTS “Spanish clone” model after adding recordings. Piper training currently has only US/UK English base accents.</p>
         <label class="check auto-check"><input type="checkbox" id="new-auto" checked> Make the voice as soon as the audio is ready</label>
       </section>
       <h2 class="lab-h2" id="projects-head" hidden>Voices in the making</h2>
@@ -67,9 +68,13 @@
           <input id="p-name" maxlength="80" placeholder="e.g. Grandpa reading" autocomplete="off">
           <p class="hint name-note" id="p-name-note">This is the name Forge lists the voice under.</p>
         </div>
-        <div class="field accent-field">
+        <div class="field accent-field" id="p-accent-field">
           <label for="p-accent">Accent</label>
           <select id="p-accent"></select>
+        </div>
+        <div class="field accent-field" id="p-clone-language" hidden>
+          <label>Clone language</label>
+          <p class="hint">Spanish — Qwen3-TTS clone and previews</p>
         </div>
         <div class="field model-field">
           <label for="p-model">Model</label>

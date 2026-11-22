@@ -331,13 +331,15 @@ function renderReadiness(d) {
   const t = r.thresholds || S.cfg.thresholds;
   $("#r-badge").textContent = r.rating.label;
   $("#r-badge").dataset.tier = r.rating.key;
-  $("#r-lead").textContent = `${mins(r.usable_minutes)} of the narrator speaking clearly, out of ${mins(r.total_minutes)} of recordings. ${r.rating.text}`;
+  $("#r-lead").textContent = r.mode === "clone"
+    ? `${mins(r.usable_minutes)} de voz clara, de ${mins(r.total_minutes)} de grabaciones. ${r.rating.text}`
+    : `${mins(r.usable_minutes)} of the narrator speaking clearly, out of ${mins(r.total_minutes)} of recordings. ${r.rating.text}`;
   renderTiers($("#r-tiers"), r.usable_minutes, t, r.rating.key);
   $("#r-advice").replaceChildren(...(r.advice || []).map((a) => el("li", { textContent: a })));
 
   const cov = r.coverage;
   $("#r-coverage").textContent = pct(cov.share);
-  $("#r-coverage-note").textContent = `${cov.covered} of ${cov.of} English sounds heard at least ${cov.min_count} times` +
+  $("#r-coverage-note").textContent = (cov.description || `${cov.covered} of ${cov.of} ${cov.language || "English"} sounds heard at least ${cov.min_count} times`) +
     (cov.rare.length ? `. Rarest: ${cov.rare.slice(0, 3).map((x) => x.example).join(", ")}.` : ".");
   $("#r-speaker").textContent = r.speaker.label;
   $("#r-speaker-note").textContent = `${pct(r.speaker.consistency)} of the clear speech is the main voice` +
@@ -868,13 +870,22 @@ function renderProject() {
   model.disabled = d.status === "training";
   const choice = modelChoice(d.model);
   $("#p-model-note").textContent = d.status === "training" ? "Fixed while it trains."
-    : choice?.kind === "clone" ? "Cloned from one clip of the narrator: no training." : "Trained on this machine for hours.";
+    : choice?.kind === "clone" ? "Cloned from one clip of the narrator in Spanish: no training." : "Trained on this machine for hours (Piper’s installed bases are English).";
   const accent = $("#p-accent");
-  if (document.activeElement !== accent) accent.value = d.accent;
-  accent.disabled = Boolean(d.training?.round);
-  const starts = S.cfg.accents.find((a) => a.id === d.accent)?.starts || [];
-  accent.title = accent.disabled ? "Fixed once training has started"
-    : `Training starts from whichever of ${starts.join(", ")} sounds most like the narrator`;
+  const accentField = $("#p-accent-field");
+  const cloneLanguage = $("#p-clone-language");
+  accentField.hidden = clone;
+  cloneLanguage.hidden = !clone;
+  if (!clone) {
+    if (accent.options.length !== S.cfg.accents.length) {
+      accent.replaceChildren(...S.cfg.accents.map((a) => el("option", { value: a.id, textContent: a.label })));
+    }
+    if (document.activeElement !== accent) accent.value = d.accent;
+    accent.disabled = Boolean(d.training?.round);
+    const starts = S.cfg.accents.find((a) => a.id === d.accent)?.starts || [];
+    accent.title = accent.disabled ? "Fixed once training has started"
+      : `Training starts from whichever of ${starts.join(", ")} sounds most like the narrator`;
+  }
 
   $("#p-sources").replaceChildren(...d.sources.map(sourceRow));
   $("#stop-listening").hidden = !d.listening;

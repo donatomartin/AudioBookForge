@@ -229,7 +229,13 @@ def analyze_source(project: dict, source: dict, should_stop, report, windows: in
     duration = float(source["duration"] or 0)
     done_until, last_end = float(source["done_until"]), float(source["last_end"])
     gaps = dict(source.get("gaps") or {})
-    language = "en"
+    # Piper training is deliberately limited to the installed English bases.
+    # A Qwen clone, however, should transcribe its reference in the configured
+    # clone language so Spanish recordings are accepted and their transcript is
+    # useful to the clone model.
+    from . import clone
+    cloning = clone.effective_model(project) != clone.PIPER
+    language = config.VOICE_LANGUAGE_CODE if cloning else "en"
     # The book's first part (by track number, then name) is where an intro says
     # who reads it, even when that intro is someone else's voice: its opening
     # minutes, or its "Opening Credits" or "Intro" chapter.
@@ -253,12 +259,12 @@ def analyze_source(project: dict, source: dict, should_stop, report, windows: in
         audio = media.decode(source["path"], a0, a1 - a0)
         audio16 = media.resample(audio, config.SAMPLE_RATE, speaker.RATE)
         report(sid, t0, 0.0)
-        detect = t0 == 0
+        detect = t0 == 0 and not cloning
         words, info = transcribe(audio16, None if detect else language,
                                  on_progress=lambda s: report(sid, t0, max(0.0, s - (t0 - a0))))
         if detect and info.language != "en" and info.language_probability > 0.7:
             raise ValueError(f"This recording sounds like {info.language.upper()} rather than English. "
-                             "Only English voices can be made for now.")
+                             "Piper training only has English base voices. Choose a Qwen Spanish clone instead.")
         clips = window_clips(words, audio, a0, t0, t1, last_end)
         for clip in clips:
             middle = (clip["start"] + clip["end"]) / 2

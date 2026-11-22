@@ -44,8 +44,9 @@ PICKABLE = {"keep", "not_needed", "left_out"} | RESCUABLE  # verdicts listed for
 INTRO_SECONDS = 180  # another person's voice this close to a file's start or end is an intro or announcer
 ANNOUNCER_SIM = 0.35  # "another person": a narrator's own character voices stay above this
 
-# The 39 sounds of English (ARPAbet), with a word to hear each in.
-SOUNDS = {
+# The 39 sounds of English (ARPAbet), with a word to hear each in. Piper's
+# installed bases are English, so this remains its training inventory.
+ENGLISH_SOUNDS = {
     "AA": "“o” in hot", "AE": "“a” in cat", "AH": "“u” in cup", "AO": "“aw” in saw", "AW": "“ow” in now",
     "AY": "“i” in time", "B": "“b” in bed", "CH": "“ch” in chair", "D": "“d” in day", "DH": "“th” in this",
     "EH": "“e” in bed", "ER": "“ur” in hurt", "EY": "“a” in day", "F": "“f” in fish", "G": "“g” in go",
@@ -56,7 +57,7 @@ SOUNDS = {
     "W": "“w” in wet", "Y": "“y” in yes", "Z": "“z” in zoo", "ZH": "“s” in measure",
 }
 # espeak-ng's IPA (US and British) to those sounds; longest symbols first.
-IPA = {
+ENGLISH_IPA = {
     "tʃ": "CH", "dʒ": "JH", "eɪ": "EY", "aɪ": "AY", "aʊ": "AW", "ɔɪ": "OY", "oʊ": "OW", "əʊ": "OW",
     "ɪə": "IH", "eə": "EH", "ʊə": "UH", "ɚ": "ER", "ɜ": "ER", "ᵻ": "IH", "ɐ": "AH", "ə": "AH", "ʌ": "AH",
     "æ": "AE", "ɑ": "AA", "ɒ": "AA", "a": "AA", "ɔ": "AO", "ɛ": "EH", "e": "EH", "ɪ": "IH", "i": "IY",
@@ -65,25 +66,53 @@ IPA = {
     "m": "M", "n": "N", "ŋ": "NG", "l": "L", "ɫ": "L", "ɹ": "R", "r": "R", "w": "W", "ʍ": "W", "j": "Y",
     "ɾ": "T",
 }
-_IPA_KEYS = sorted(IPA, key=len, reverse=True)
 
-RATINGS = [  # (minutes at least, key, label, what it means)
+# A practical Castilian Spanish inventory for the Qwen clone reference check.
+# It is not a pronunciation score: it tells the narrator which Spanish sounds
+# have little evidence in their recording, so a varied follow-up reading can
+# make the reference more robust.  Qwen itself does not need a Piper base.
+SPANISH_SOUNDS = {
+    "A": "“a” de casa", "E": "“e” de mesa", "I": "“i” de vino", "O": "“o” de boca", "U": "“u” de luna",
+    "P": "“p” de papel", "B": "“b” de barco", "T": "“t” de tarde", "D": "“d” de dedo",
+    "K": "“c/qu” de casa", "G": "“g” de gato", "F": "“f” de foto", "S": "“s” de sol",
+    "Z": "“z/c” de zapato", "J": "“j/g” de jardín", "CH": "“ch” de chico", "Ñ": "“ñ” de niño",
+    "Y": "“y/ll” de yo", "L": "“l” de luna", "R": "“r” de caro", "RR": "“rr” de perro",
+    "M": "“m” de mano", "N": "“n” de nube",
+}
+SPANISH_IPA = {
+    "tʃ": "CH", "ɲ": "Ñ", "ʎ": "Y", "ʝ": "Y", "ʟ": "Y", "β": "B", "ð": "D", "ɣ": "G",
+    "ɾ": "R", "r": "RR", "θ": "Z", "x": "J", "a": "A", "e": "E", "i": "I", "o": "O", "u": "U",
+    "p": "P", "b": "B", "t": "T", "d": "D", "k": "K", "g": "G", "ɡ": "G", "f": "F", "s": "S",
+    "m": "M", "n": "N", "ŋ": "N", "l": "L", "j": "Y",
+}
+
+ENGLISH_IPA_KEYS = sorted(ENGLISH_IPA, key=len, reverse=True)
+SPANISH_IPA_KEYS = sorted(SPANISH_IPA, key=len, reverse=True)
+
+PIPER_RATINGS = [  # (minutes at least, key, label, what it means)
     (0, "not_enough", "Not enough", "The new voice would be mostly the starting voice, with a hint of the narrator."),
     (config.READY_USABLE, "usable", "Usable", "Recognisable as the narrator, but rough in places."),
     (config.READY_GOOD, "good", "Good", "Clearly the narrator, with the odd rough word."),
     (config.READY_GREAT, "great", "Great", "As close as this kind of voice gets; more audio adds little."),
 ]
 
+CLONE_RATINGS = [  # Qwen works from a few clean reference clips, not hours of training data.
+    (0, "not_enough", "Referencia insuficiente", "Hace falta al menos un clip limpio y continuo de la voz."),
+    (0.5, "usable", "Lista para clonar", "Hay clips suficientes para crear y comparar muestras de la voz en español."),
+    (2, "good", "Buena referencia", "Hay varios clips limpios y variados para elegir una voz clonada consistente."),
+    (5, "great", "Referencia excelente", "La grabación tiene variedad suficiente; añadir más audio probablemente aportará poco."),
+]
 
-def sounds_in(phonemes: str) -> list[str]:
-    """English sounds in an espeak IPA string (stress and length marks ignored)."""
+
+def sounds_in(phonemes: str, ipa: dict[str, str], keys: list[str]) -> list[str]:
+    """Inventory symbols in an espeak IPA string (stress and length marks ignored)."""
     text = unicodedata.normalize("NFD", phonemes)
     text = "".join(ch for ch in text if not unicodedata.combining(ch) and ch not in "ˈˌːˑ")
     out, i = [], 0
     while i < len(text):
-        for key in _IPA_KEYS:
+        for key in keys:
             if text.startswith(key, i):
-                out.append(IPA[key])
+                out.append(ipa[key])
                 i += len(key)
                 break
         else:
@@ -91,25 +120,33 @@ def sounds_in(phonemes: str) -> list[str]:
     return out
 
 
-def coverage(texts: list[str], espeak_voice: str) -> dict:
-    counts = dict.fromkeys(SOUNDS, 0)
+def coverage(texts: list[str], espeak_voice: str, spanish: bool = False) -> dict:
+    sounds = SPANISH_SOUNDS if spanish else ENGLISH_SOUNDS
+    ipa = SPANISH_IPA if spanish else ENGLISH_IPA
+    keys = SPANISH_IPA_KEYS if spanish else ENGLISH_IPA_KEYS
+    counts = dict.fromkeys(sounds, 0)
     if texts:
         from piper.phonemize_espeak import EspeakPhonemizer
         phonemizer = EspeakPhonemizer()
         for text in texts:
             for sentence in phonemizer.phonemize(espeak_voice, text):
-                for sound in sounds_in("".join(sentence)):
+                for sound in sounds_in("".join(sentence), ipa, keys):
                     counts[sound] += 1
     covered = [s for s, n in counts.items() if n >= config.PHONEME_MIN_COUNT]
     rare = sorted((s for s, n in counts.items() if n < config.PHONEME_MIN_COUNT), key=lambda s: counts[s])
-    return {"share": round(len(covered) / len(SOUNDS), 3), "covered": len(covered), "of": len(SOUNDS),
-            "rare": [{"sound": s, "example": SOUNDS[s], "count": counts[s]} for s in rare],
-            "min_count": config.PHONEME_MIN_COUNT}
+    language = "Spanish" if spanish else "English"
+    return {"share": round(len(covered) / len(sounds), 3), "covered": len(covered), "of": len(sounds),
+            "rare": [{"sound": s, "example": sounds[s], "count": counts[s]} for s in rare],
+            "min_count": config.PHONEME_MIN_COUNT, "language": language,
+            "description": (f"{len(covered)} de {len(sounds)} sonidos del español aparecen al menos "
+                            f"{config.PHONEME_MIN_COUNT} veces" if spanish else
+                            f"{len(covered)} of {len(sounds)} English sounds heard at least {config.PHONEME_MIN_COUNT} times")}
 
 
-def _rating(minutes: float) -> dict:
-    found = RATINGS[0]
-    for row in RATINGS:
+def _rating(minutes: float, cloning: bool = False) -> dict:
+    ratings = CLONE_RATINGS if cloning else PIPER_RATINGS
+    found = ratings[0]
+    for row in ratings:
         if minutes >= row[0]:
             found = row
     return {"key": found[1], "label": found[2], "text": found[3]}
@@ -137,10 +174,22 @@ def span(seconds: float) -> str:
 
 
 def _advice(usable: float, heard: float, cov: dict, consistency: float, train: float,
-            holdout: float = 0.0) -> list[str]:
+            holdout: float = 0.0, cloning: bool = False) -> list[str]:
+    if cloning:
+        tips = []
+        if usable < 30:
+            tips.append("Añade al menos medio minuto de voz clara para poder escoger una referencia fiable.")
+        elif usable < 120:
+            tips.append("Ya puedes crear muestras. Más frases naturales darán más opciones de referencia.")
+        if cov["share"] < 0.9 and cov["rare"]:
+            examples = ", ".join(r["example"] for r in cov["rare"][:3])
+            tips.append(f"Algunos sonidos del español aparecen poco ({examples}). Una lectura más variada ayudaría.")
+        if consistency < 0.85:
+            tips.append("Se detectaron varias voces. Para clonar, elige un clip limpio de la voz principal.")
+        return tips
     tips = []
     keep_ratio = usable / heard if heard > 0 else 0.6
-    for limit, _key, label, _text in RATINGS[1:]:
+    for limit, _key, label, _text in PIPER_RATINGS[1:]:
         if usable < limit * 60:
             need = limit * 60 - usable
             raw = need / max(keep_ratio, 0.2)
@@ -190,6 +239,8 @@ def duplicates(rows: list[dict], order: dict[str, int], size: int = 5, share: fl
 def finalize(project_id: str) -> dict:
     """Decide every clip's fate and write the readiness report."""
     project = db.get_project(project_id)
+    from . import clone
+    cloning = clone.effective_model(project) != clone.PIPER
     base = config.BASES.get(project["accent"]) or config.BASES[config.DEFAULT_ACCENT]
     sources = db.sources(project_id)
     live = {s["id"] for s in sources if s["status"] not in ("duplicate", "failed", "uploading")}
@@ -303,7 +354,7 @@ def finalize(project_id: str) -> dict:
     usable = sum(r["end"] - r["start"] for r in kept)
     holdout_seconds = sum(r["end"] - r["start"] for r in holdout)
     train_texts = [r["text"] for r in rows if r["id"] in train_ids]
-    cov = coverage(train_texts, base["espeak"])
+    cov = coverage(train_texts, "es" if cloning and config.VOICE_LANGUAGE_CODE == "es" else base["espeak"], cloning)
     others = seconds["other_voice"] + seconds["announcer"]
     consistency = usable / (usable + others) if usable + others else 0.0
 
@@ -355,10 +406,12 @@ def finalize(project_id: str) -> dict:
                     "label": ("One voice throughout" if consistency >= 0.95 else
                               "Mostly one voice" if consistency >= 0.8 else
                               "Several voices: only the main one is used")},
-        "rating": _rating(usable / 60),
-        "advice": notes + _advice(usable, heard, cov, consistency, train_seconds, holdout_seconds),
-        "thresholds": {"usable": config.READY_USABLE, "good": config.READY_GOOD,
-                       "great": config.READY_GREAT, "plenty": config.READY_PLENTY},
+        "rating": _rating(usable / 60, cloning),
+        "advice": notes + _advice(usable, heard, cov, consistency, train_seconds, holdout_seconds, cloning),
+        "thresholds": ({"usable": 0.5, "good": 2, "great": 5, "plenty": 10} if cloning else
+                       {"usable": config.READY_USABLE, "good": config.READY_GOOD,
+                        "great": config.READY_GREAT, "plenty": config.READY_PLENTY}),
+        "mode": "clone" if cloning else "piper",
         "examples": {k: rng.sample(v, min(3, len(v))) for k, v in shown.items()},
     }
     return report
