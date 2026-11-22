@@ -196,7 +196,11 @@ def start_book(book: dict) -> ActiveBook:
         for c in chapters])
 
     # Longest units first: big jobs start early and small ones fill the gaps at the end.
-    jobs.sort(key=lambda job: -job[0])
+    # A cloned book is voiced one part at a time by the clone server anyway, so
+    # keep reading order there: the live track can then play from the start
+    # while the rest of the book is still being voiced.
+    if not active.clone:
+        jobs.sort(key=lambda job: -job[0])
     active.queue = [(idx, job) for _, idx, job in jobs]
 
     where = f"{config.TTS_WORKERS} workers"
@@ -415,6 +419,16 @@ def main() -> None:
     gpu_whisper = config.WHISPER_DEVICE == "cuda" or config.GPU_SHARE == "on"
 
     while not _stop.is_set():
+        # A 6 GB card cannot keep Kokoro/Piper resident while Qwen 0.6B is
+        # cloning a long book. Clone work has its own server, so stop the local
+        # GPU pool before it starts; it is recreated after clone work is idle.
+        clone_demand = (any(a.clone and a.finishing is None for a in active.values())
+                        or any(_book_is_clone(b) for b in db.books_by_status("queued"))
+                        or db.samples_waiting(clone=True))
+        if clone_demand and pool is not None:
+            log.info("Stepping aside: Qwen clone work needs the 6 GB GPU")
+            pool.shutdown(wait=True, cancel_futures=True)
+            pool, warming = None, []
         lab = share.lab_state()
         # Only what uses this machine's GPU counts for taking turns with the voice creator.
         in_flight = len(samples) + sum(len(a.futures) for a in active.values() if not a.clone)
@@ -424,7 +438,7 @@ def main() -> None:
         # GPU: Forge goes first, and a voice in training pauses for them.
         wants = lab != gpushare.IDLE and gpu_work_waiting(active, gpu_whisper)
         plan = gpushare.forge_plan(lab, busy, in_flight, pool is not None, wants)
-        if plan["pool"] == "start":
+        if plan["pool"] == "start" and not clone_demand:
             log.info("The GPU is free again; starting the voices")
             pool, warming = start_pool(default_voice)
             note_queued(None)
@@ -474,6 +488,13 @@ def main() -> None:
                     active[book["id"]] = start_book(book)
                 except Exception as exc:
                     fail(book["id"], exc)
+            # A clone may have been pulled in this iteration after the first
+            # clone_demand check above. Release the local CUDA worker before
+            # submitting its first request, rather than racing Qwen for VRAM.
+            if any(a.clone and a.finishing is None for a in active.values()) and pool is not None:
+                log.info("Stepping aside: Qwen clone book was just queued on the 6 GB GPU")
+                pool.shutdown(wait=True, cancel_futures=True)
+                pool, warming = None, []
 
         clone_limit = max(1, config.CLONE_WORKERS)
         if any(a.clone for a in active.values()):  # how many cards it can keep busy (cached health)
