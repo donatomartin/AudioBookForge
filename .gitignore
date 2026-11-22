@@ -1,6 +1,8 @@
 data/
 output/
 voicelab-data/
+clone-hf/
+clone-data/
 certs/
 .env
 https.env
@@ -9,3 +11,13 @@ __pycache__/
 *.pyc
 *:Zone.Identifier
 dist/
+
+# Native (non-Docker) mode: venvs, PIDs and logs
+native/.venv-forge/
+native/.venv-clone/
+native/.venv-voicelab/
+native/run/
+
+# Nix
+.direnv/
+result

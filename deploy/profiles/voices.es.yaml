@@ -1,0 +1,23 @@
+# Curated initial voice library for a Spanish-first deployment.
+# Model files are downloaded by Forge only on first use.
+# Kokoro-82M is Apache-2.0; inspect any extra voice's model card before adding it.
+default: kokoro-ef_dora
+voices:
+  - id: kokoro-ef_dora
+    label: "Dora (español, Kokoro)"
+    engine: kokoro
+    voice: ef_dora
+    lang: e
+    narrator: "Dora (Kokoro)"
+  - id: kokoro-em_alex
+    label: "Alex (español, Kokoro)"
+    engine: kokoro
+    voice: em_alex
+    lang: e
+    narrator: "Alex (Kokoro)"
+  - id: kokoro-em_santa
+    label: "Santa (español, Kokoro)"
+    engine: kokoro
+    voice: em_santa
+    lang: e
+    narrator: "Santa (Kokoro)"

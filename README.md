@@ -177,6 +177,15 @@ NVIDIA's container toolkit for the GPU), and starts Forge at
 `http://localhost:8080`. If you don't have a server, leave the server
 question blank: the PC then keeps its books itself.
 
+### Native, without Docker
+
+If Docker can't reach the GPU on this host (no NVIDIA Container Toolkit/CDI),
+or you'd rather not run Docker at all, `deploy/native-linux.sh` runs Forge,
+the clone server and VoiceLab as isolated native Python processes instead.
+See [docs/native-deploy.md](docs/native-deploy.md); a conservative
+single-GPU, offline, Spanish-first profile is in
+[deploy/profiles/6gb-spanish.env.example](deploy/profiles/6gb-spanish.env.example).
+
 ### Everything on one machine with a big NVIDIA GPU
 
 A card with 16 GB, such as an RTX 4070 Ti Super, runs all of it:
