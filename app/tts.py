@@ -295,8 +295,12 @@ class CloneEngine:
     def _speak(self, voice: dict, said: list[str]) -> list[np.ndarray]:
         if not said:
             return []
-        rate, clips = self.client.speak(self.model, voice["ref_audio"], voice["ref_text"], said,
-                                        language=voice.get("language") or "English")
+        from .clone import CloneOutOfMemory
+        try:
+            rate, clips = self.client.speak(self.model, voice["ref_audio"], voice["ref_text"], said,
+                                            language=voice.get("language") or "English")
+        except CloneOutOfMemory as exc:
+            raise GpuMemoryError(str(exc)) from None
         if rate != self.sample_rate:
             clips = [np.interp(np.arange(int(len(c) * self.sample_rate / rate)) * rate / self.sample_rate,
                                np.arange(len(c)), c).astype(np.float32) for c in clips]

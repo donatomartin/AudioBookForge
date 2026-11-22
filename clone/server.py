@@ -79,6 +79,32 @@ def is_oom(exc: BaseException) -> bool:
     return isinstance(exc, torch.cuda.OutOfMemoryError) or "out of memory" in str(exc).lower()
 
 
+def split_for_memory(text: str, limit: int = 180) -> list[str]:
+    """Split only at natural punctuation or word boundaries for a retry.
+
+    The public API preserves one WAV per original sentence; this helper joins
+    the retried phrases with a short pause before returning that WAV.
+    """
+    text = " ".join(text.split())
+    if len(text) <= limit:
+        return [text] if text else []
+    candidates = re.split(r"(?<=[,;:—–])\s+", text)
+    if len(candidates) == 1:
+        candidates = re.split(r"\s+", text)
+    out, current = [], ""
+    for piece in candidates:
+        if not piece:
+            continue
+        if current and len(current) + len(piece) + 1 > limit:
+            out.append(current)
+            current = piece
+        else:
+            current = f"{current} {piece}".strip()
+    if current:
+        out.append(current)
+    return out
+
+
 GIB = 1024**3
 STATE = DATA / "cards.json"  # which cards are used, and what each one's benchmark found
 HEADROOM_GB = 0.5  # left free above a benchmark's peak: a longer sentence than the test's
@@ -193,6 +219,11 @@ class Engine:
     def share(self, model_id: str) -> float:
         """How much of the card it may use: what the benchmark measured (peak plus
         headroom), else CLONE_GPU_SHARE."""
+        # On a 6 GB card the 0.6B model's load peak is larger than the cached
+        # inference benchmark. Reserve nearly the whole card after Forge has
+        # released its pool; otherwise model loading itself is capped at ~3 GB.
+        if self.device is not None and (self.total or 0) < 8:
+            return max(GPU_SHARE, 0.9)
         if self.cap is not None:
             return self.cap
         b = self.bench(model_id)
@@ -200,6 +231,11 @@ class Engine:
 
     def batch(self, model_id: str) -> int:
         """Sentences at once: the benchmark's fastest, else CLONE_BATCH, else by video memory."""
+        # The 0.6B model can load on 6 GB Ampere cards, but its KV/cache peak
+        # for two long Spanish sentences does not reliably fit beside desktop
+        # allocations. A one-sentence queue is slower but recoverable.
+        if self.device is not None and (self.total or 0) < 8:
+            return 1
         b = self.bench(model_id)
         if b:
             return b["batch"]
@@ -290,7 +326,15 @@ class Engine:
             if not is_oom(exc):
                 raise
             self._free()
-            raise TooLong("A single sentence ran out of video memory. Split it, or use the smaller model.") from None
+            pieces = split_for_memory(text)
+            if len(pieces) > 1:
+                log.warning("%s: splitting a long sentence into %d safe phrases after OOM", self.label, len(pieces))
+                rendered = [self._one(prompt, piece, language) for piece in pieces]
+                rate = rendered[0][1]
+                pause = np.zeros(int(rate * 0.16), dtype=np.float32)
+                return np.concatenate([part for n, (wav, _rate) in enumerate(rendered)
+                                       for part in ([wav] if n == len(rendered) - 1 else [wav, pause])]), rate
+            raise TooLong("The GPU is full even for one short phrase. The reader worker will release its GPU model and retry this part.") from None
         return wavs[0], rate
 
     # --- Speaking ----------------------------------------------------------------------
@@ -314,20 +358,23 @@ class Engine:
                     try:
                         wavs, rate = self._generate(prompt, [sentences[i] for i in idx], language)
                     except Exception as exc:
-                        if not is_oom(exc) or len(idx) == 1:
-                            if is_oom(exc):
-                                self._free()
-                                raise TooLong("A single sentence ran out of video memory. "
-                                              "Split it, or use the smaller model.") from None
+                        if not is_oom(exc):
                             raise
-                        self._free()  # a batch too big for the card now: one at a time
-                        self.fell_back = True
-                        log.warning("%s: out of video memory with %d sentences at once; one at a time",
-                                    self.label, len(idx))
-                        wavs = []
-                        for i in idx:
-                            wav, rate = self._one(prompt, sentences[i], language)
-                            wavs.append(wav)
+                        self._free()
+                        if len(idx) > 1:
+                            # A batch too big for the card now: one at a time.
+                            self.fell_back = True
+                            log.warning("%s: out of video memory with %d sentences at once; one at a time",
+                                        self.label, len(idx))
+                            wavs = []
+                            for i in idx:
+                                wav, rate = self._one(prompt, sentences[i], language)
+                                wavs.append(wav)
+                        else:
+                            # One sentence: _one splits it at punctuation or words
+                            # and retries each phrase instead of failing the part.
+                            wav, rate = self._one(prompt, sentences[idx[0]], language)
+                            wavs = [wav]
                     for i, wav in zip(idx, wavs):
                         out[i] = wav
                 for i, wav in enumerate(out):

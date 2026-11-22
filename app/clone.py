@@ -34,6 +34,14 @@ class CloneError(RuntimeError):
     """The clone server couldn't be reached or couldn't make the audio."""
 
 
+class CloneOutOfMemory(CloneError):
+    """The clone server's card is still too full for even one short phrase.
+
+    The worker treats this like its own out-of-memory error: it puts the part
+    back in the queue after the server has freed what it can.
+    """
+
+
 def ref_key(audio: bytes, text: str) -> str:
     """A reference clip's name on the server: the same clip and text, the same key."""
     return hashlib.sha1(audio + b"\0" + text.strip().encode("utf-8")).hexdigest()
@@ -85,6 +93,8 @@ class Client:
             if status != 200:
                 raise CloneError(up.get("detail") or f"Couldn’t send the reference clip ({status})")
             status, out = self._call("POST", "/api/speak", body)
+        if status == 507:  # the card is full even for a short phrase: retry later
+            raise CloneOutOfMemory(out.get("detail") or "The clone server ran out of video memory")
         if status != 200:
             raise CloneError(out.get("detail") or f"The clone server answered {status}")
         clips = []
