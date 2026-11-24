@@ -263,7 +263,7 @@ function renderHome() {
       el("div", {}, el("p", { class: "v-name", textContent: v.match !== null && v.match !== undefined ? `${v.name} · ${pct(v.match)} match` : v.name }),
         el("p", { class: "v-meta", textContent: v.kind === "clone" ? `Cloned${gone}` : `Trained with Piper, ${v.size_mb} MB${gone}` }),
         model),
-      rename, remove);
+      el("div", { class: "voice-btns" }, rename, remove));
   }));
   $("#voices-head").hidden = S.voices.length === 0;
 }

@@ -35,9 +35,10 @@
 .project-line { margin: 2px 0 0; color: var(--mute); font-size: 13px; }
 .project[data-status="failed"] .project-line { color: var(--fault); }
 .project[data-status="done"] .project-line { color: var(--done); }
+.voice-btns { display: flex; gap: 8px; }
 .voice-rows li {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   gap: 12px;
   align-items: center;
   padding: 8px 0;
@@ -244,15 +245,44 @@
   .sources .bar-mini { grid-column: 1 / -1; grid-row: 2; }
   .q-rows li { grid-template-columns: 1fr; }
   .voice-rows li { grid-template-columns: auto minmax(0, 1fr); }
-  .voice-rows li > button.quiet { grid-column: 2; justify-self: start; }
+  .voice-btns { grid-column: 1 / -1; }
   .pick-rows li { grid-template-columns: auto minmax(0, 1fr) auto; }
   .pick-rows .pk-like { grid-column: 2; grid-row: 2; }
   .pick-foot .pager { margin-left: 0; width: 100%; justify-content: center; }
   .brand-sub { display: none; }
 }
 @media (max-width: 640px) {
-  .drop-actions { flex-direction: row; }
-  .drop-actions button { flex: 1; }
+  /* Header: a big way back, a small theme switch. */
+  .top-right .back-link {
+    flex: 1 1 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 48px;
+    padding: 8px 16px;
+    font-size: 15px;
+    font-weight: 500;
+  }
+  .top-right .theme { flex: 0 0 auto; min-height: 36px; padding: 4px 12px; font-size: 12px; color: var(--mute); }
+  .lab-h2 { margin: 26px 0 10px; font-size: 16px; }
+  .lab-card { padding: 16px; }
+  .name-field input { font-size: 17px; }
+  .drop-actions { flex-direction: column; }
+  .drop-actions button { width: 100%; min-height: 48px; }
+
+  /* Voices in the making: name and verdict on top, actions underneath. */
+  .project { grid-template-columns: minmax(0, 1fr); padding: 14px 16px; gap: 10px; }
+  .project-side { flex-direction: row; align-items: center; justify-content: space-between; gap: 10px; }
+  .project-actions .icon, .project-actions .quiet { min-height: 44px; }
+
+  /* Your voices: a row per voice, Rename and Remove side by side at full width. */
+  .voice-rows li { grid-template-columns: 44px minmax(0, 1fr); gap: 10px 14px; padding: 14px 0; align-items: start; }
+  .voice-rows .v-name { font-size: 16px; overflow-wrap: anywhere; }
+  .v-model { display: block; width: 100%; min-height: 44px; margin-top: 8px; padding: 8px 28px 8px 10px; }
+  .voice-btns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .voice-btns .quiet { min-height: 44px; font-size: 15px; }
+  .row-actions .quiet, .row-actions .primary { min-height: 44px; }
+  .pick-foot button { min-height: 44px; }
   .drop-small { flex-direction: column; align-items: stretch; }
   .tier-labels { font-size: 11px; }
   .legend li { grid-template-columns: 12px minmax(0, 1fr) auto; }
