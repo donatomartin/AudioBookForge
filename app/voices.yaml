@@ -30,12 +30,26 @@ voices:
   - {id: kokoro-bf_isabella, label: "Isabella (UK, female)",  engine: kokoro, voice: bf_isabella, lang: b, narrator: "Isabella (Kokoro)"}
   - {id: kokoro-bm_george,   label: "George (UK, male)",      engine: kokoro, voice: bm_george,   lang: b, narrator: "George (Kokoro)"}
   - {id: kokoro-bm_fable,    label: "Fable (UK, male)",       engine: kokoro, voice: bm_fable,    lang: b, narrator: "Fable (Kokoro)"}
+  - {id: kokoro-ef_dora,     label: "Dora (Spanish, female)",  engine: kokoro, voice: ef_dora,     lang: e, narrator: "Dora (Kokoro)"}
+  - {id: kokoro-em_alex,     label: "Alex (Spanish, male)",    engine: kokoro, voice: em_alex,     lang: e, narrator: "Alex (Kokoro)"}
+  - {id: kokoro-em_santa,    label: "Santa (Spanish, male)",   engine: kokoro, voice: em_santa,    lang: e, narrator: "Santa (Kokoro)"}
 
   - {id: piper-lessac,  label: "Lessac (US, female)",  engine: piper, model: en_US-lessac-high,    narrator: "Lessac (Piper)"}
   - {id: piper-ryan,    label: "Ryan (US, male)",      engine: piper, model: en_US-ryan-high,      narrator: "Ryan (Piper)"}
   - {id: piper-amy,     label: "Amy (US, female)",     engine: piper, model: en_US-amy-medium,     narrator: "Amy (Piper)"}
   - {id: piper-alan,    label: "Alan (UK, male)",      engine: piper, model: en_GB-alan-medium,    narrator: "Alan (Piper)"}
   - {id: piper-cori,    label: "Cori (UK, female)",    engine: piper, model: en_GB-cori-high,      narrator: "Cori (Piper)"}
+  - {id: piper-davefx,  label: "DaveFX (Spain, male)", engine: piper, model: es_ES-davefx-medium,   narrator: "DaveFX (Piper)"}
+  - id: piper-sharvard
+    label: "Sharvard (Spain, moods)"
+    engine: piper
+    model: es_ES-sharvard-medium
+    narrator: "Sharvard (Piper)"
+    moods:
+      - {id: male,   label: "Male",   speaker: M}
+      - {id: female, label: "Female", speaker: F}
+  - {id: piper-claude,  label: "Claude (Mexico, male)",      engine: piper, model: es_MX-claude-high,  narrator: "Claude (Piper)"}
+  - {id: piper-daniela, label: "Daniela (Argentina, female)", engine: piper, model: es_AR-daniela-high, narrator: "Daniela (Piper)"}
   - id: piper-semaine
     label: "Semaine (UK, moods)"
     engine: piper
