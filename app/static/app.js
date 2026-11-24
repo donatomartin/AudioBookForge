@@ -1185,7 +1185,7 @@ function renderListeners() {
     const name = el("p", { class: "w-name", textContent: l.name });
     const note = el("p", { class: "w-note", textContent: here ? "Listening on this device" : "" });
     const who = el("div", { class: "w-who" }, name, note);
-    const use = el("button", { type: "button", class: "quiet", textContent: "Use on this device", hidden: here });
+    const use = el("button", { type: "button", class: "quiet w-use", textContent: "Use on this device", hidden: here });
     const rename = el("button", { type: "button", class: "quiet", textContent: "Rename" });
     const remove = el("button", { type: "button", class: "quiet danger", textContent: "Remove", disabled: only,
       title: only ? "Someone has to be listening, so the last listener stays. Rename it instead." : "" });

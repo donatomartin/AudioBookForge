@@ -35,6 +35,7 @@
 html { -webkit-text-size-adjust: 100%; }
 body {
   margin: 0;
+  min-height: 100dvh;
   background: var(--paper);
   color: var(--ink);
   font: 400 15px/1.5 var(--font);
@@ -48,11 +49,11 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .top {
   max-width: 1120px;
   margin: 0 auto;
-  padding: 28px 24px 12px;
+  padding: clamp(18px, 4vw, 28px) clamp(14px, 4vw, 24px) 12px;
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 12px 16px;
   flex-wrap: wrap;
 }
 .brand {
@@ -65,14 +66,14 @@ button, input, select, textarea { font: inherit; color: inherit; }
   gap: 10px;
 }
 .brand svg { width: 26px; height: 26px; fill: var(--signal); }
-.top-right { display: flex; align-items: center; gap: 14px; }
+.top-right { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px 14px; }
 .theme { padding: 4px 10px; font-size: 13px; }
 .create-voice { padding: 4px 10px; font-size: 13px; color: inherit; text-decoration: none; border-color: var(--signal); }
 .make-voice { margin: 12px 0 0; font-size: 13px; }
 .make-voice a { color: var(--signal); }
 .workers { margin: 0; color: var(--mute); font-size: 13px; }
 
-main { max-width: 1120px; margin: 0 auto; padding: 8px 24px 64px; }
+main { max-width: 1120px; margin: 0 auto; padding: 8px clamp(14px, 4vw, 24px) 64px; }
 
 /* Buttons and fields -------------------------------------------------------- */
 button { cursor: pointer; }
@@ -111,7 +112,7 @@ button:disabled { cursor: default; opacity: 0.5; }
 
 .field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .field > label { font-size: 13px; color: var(--mute); }
-select, input:not([type]), input[type="text"], textarea {
+select, input:not([type]), input[type="text"], input[type="password"], textarea {
   background: var(--panel);
   border: 1px solid var(--line);
   border-radius: var(--radius-s);
@@ -127,8 +128,8 @@ textarea { resize: vertical; line-height: 1.55; }
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 20px;
-  padding: 22px 24px;
+  gap: 16px 20px;
+  padding: clamp(16px, 3vw, 22px) clamp(16px, 4vw, 24px);
   border: 1.5px dashed var(--line);
   border-radius: var(--radius-l);
   background: var(--panel);
@@ -522,18 +523,44 @@ input[type="range"] { accent-color: var(--signal); width: 100%; }
 
 /* Small screens ----------------------------------------------------------- */
 @media (max-width: 900px) {
-  .book { grid-template-columns: 56px minmax(0, 1fr); gap: 12px 14px; }
+  .batch { align-items: flex-end; }
+  .count { flex: 1 0 100%; margin: 0 0 2px; }
+  .batch .field { flex: 1 1 180px; width: auto; }
+  .batch-actions { margin-left: auto; }
+  .book { grid-template-columns: 56px minmax(0, 1fr); gap: 12px 14px; padding: 14px; }
   .cover { width: 56px; height: 56px; }
   .controls, .actions { grid-column: 1 / -1; }
-  .actions { flex-direction: row; flex-wrap: wrap; width: auto; }
-  .actions button, .actions a.quiet { flex: 1 1 40%; }
+  .controls { grid-template-columns: minmax(0, 1fr) minmax(92px, 140px); }
+  .actions { flex-direction: row; flex-wrap: wrap; width: auto; gap: 8px; }
+  .actions button, .actions a.quiet { flex: 1 1 calc(33.333% - 6px); min-height: 40px; }
+  .actions .more { flex: 0 0 auto; align-self: center; width: 40px; height: 40px; }
 }
 @media (max-width: 640px) {
-  .top, main { padding-left: 14px; padding-right: 14px; }
+  .top, main {
+    padding-left: max(14px, env(safe-area-inset-left));
+    padding-right: max(14px, env(safe-area-inset-right));
+  }
+  .top { align-items: flex-start; }
+  /* Header buttons share an even two-column grid; an odd one out takes the full row. */
+  .top-right { width: 100%; justify-content: stretch; gap: 8px; }
+  .workers { flex: 1 0 100%; }
+  .top-right .theme, .top-right .create-voice {
+    flex: 1 1 calc(50% - 4px);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 7px 12px;
+    text-align: center;
+  }
   .drop { flex-direction: column; align-items: stretch; text-align: center; }
-  .batch .field { width: 100%; }
-  .batch-actions { width: 100%; }
-  .batch-actions button { flex: 1; }
+  .drop-buttons { width: 100%; }
+  .drop-buttons button { flex: 1 1 100%; min-height: 48px; }
+  .batch { gap: 10px 12px; }
+  .batch .field { flex-basis: 100%; width: 100%; }
+  .batch-actions { width: 100%; margin-left: 0; }
+  .batch-actions button { flex: 1; min-height: 44px; }
+  .book { padding: 12px; }
   /* Voice, format and mood stacked, so voice names aren't cut to "Amy (US,". */
   .controls { grid-template-columns: 1fr; }
   .voice-list li { grid-template-columns: auto minmax(0, 1fr); }
@@ -555,13 +582,61 @@ input[type="range"] { accent-color: var(--signal); width: 100%; }
   .chapters li { grid-template-columns: 20px minmax(0, 1fr) auto; }
   .chapters .words, .chapters .qa { grid-column: 2; }
   .sheet-foot { flex-wrap: wrap; }
-  .w-list li { grid-template-columns: auto minmax(0, 1fr); }
-  .w-actions { grid-column: 1 / -1; justify-content: stretch; }
-  .w-actions button { flex: 1; }
-  .w-rename { grid-column: 2; flex-wrap: wrap; }
+  /* Listeners and GPU servers: details on top, then an even grid of full-size buttons. */
+  .w-list li { grid-template-columns: auto minmax(0, 1fr); gap: 10px 12px; padding: 14px 0; align-items: start; }
+  .g-list li { grid-template-columns: minmax(0, 1fr); }
+  .w-actions { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; }
+  .w-actions .quiet, .w-actions .primary { min-height: 44px; padding: 8px 12px; font-size: 15px; white-space: normal; }
+  .w-actions .w-use { grid-column: 1 / -1; }
+  .w-rename { grid-column: 2 / -1; flex-wrap: wrap; gap: 8px; }
   .w-rename input { flex-basis: 100%; }
+  .w-rename .quiet, .w-rename .primary { flex: 1 1 40%; min-height: 44px; font-size: 15px; }
+  .w-add { flex-direction: column; align-items: stretch; }
+  .w-add .primary { min-height: 48px; }
+  .g-card { grid-template-columns: minmax(0, 1fr) auto; row-gap: 6px; padding: 10px 12px; }
+  .g-card > .g-status:nth-child(2) { grid-column: 1; grid-row: 2; }
+  .g-card > button { grid-column: 2; grid-row: 1 / 3; min-height: 44px; padding: 8px 12px; font-size: 14px; }
+  .g-card-use input, .sheet input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--signal); }
+  .g-howto { padding: 12px; }
+  .g-cmd { flex-direction: column; }
+  .g-cmd button { width: 100%; min-height: 44px; }
+  .g-actions button { flex: 1 1 40%; min-height: 48px; }
   .places li { flex-wrap: wrap; }
-  .top-right { flex-wrap: wrap; }
+
+  /* Touch-friendly fields: 16px also stops iOS from zooming on focus. */
+  select, textarea, input:not([type="checkbox"]):not([type="radio"]):not([type="range"]) { font-size: 16px; }
+  .actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .actions button, .actions a.quiet {
+    width: 100%;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    white-space: normal;
+    text-align: center;
+  }
+  .actions .more { width: 44px; height: 44px; justify-self: end; border: 1px solid var(--line); opacity: 1; }
+  .icon { width: 44px; height: 44px; }
+
+  /* Dialogs use the whole screen instead of a small floating card. */
+  .sheet, #editor, .listeners {
+    width: 100%;
+    max-width: 100%;
+    height: 100dvh;
+    max-height: 100dvh;
+    border: 0;
+    border-radius: 0;
+  }
+  .sheet-head, .sheet-foot { padding: 12px max(14px, env(safe-area-inset-right)) 12px max(14px, env(safe-area-inset-left)); }
+  .sheet-body { padding: 14px max(14px, env(safe-area-inset-right)) 24px max(14px, env(safe-area-inset-left)); }
+  .toast { bottom: max(16px, env(safe-area-inset-bottom)); }
+}
+@media (max-width: 480px) {
+  .brand { font-size: 20px; }
+  .drop-title { font-size: 16px; }
+  .sheet-foot { gap: 8px; }
+  .sheet-foot .grow { display: none; }
+  .sheet-foot button { flex: 1 1 auto; }
 }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }
