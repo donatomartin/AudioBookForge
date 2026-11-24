@@ -230,17 +230,8 @@ textarea { resize: vertical; line-height: 1.55; }
 .drop-title { margin: 0; font-size: 17px; font-weight: 500; }
 .drop-sub { margin: 2px 0 0; color: var(--mute); font-size: 13px; max-width: 64ch; }
 
-/* Batch bar -------------------------------------------------------------- */
-.batch {
-  display: flex;
-  align-items: flex-end;
-  gap: 16px;
-  margin: 28px 0 10px;
-  flex-wrap: wrap;
-}
-.count { margin: 0 auto 8px 0; font-weight: 600; }
-.batch .field { width: 220px; }
-.batch-actions { display: flex; gap: 8px; }
+/* The heading above the list: how many books, how many working. */
+.count { margin: 26px 0 10px; font-weight: 600; }
 
 /* Book rows --------------------------------------------------------------- */
 .books { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
@@ -306,7 +297,7 @@ textarea { resize: vertical; line-height: 1.55; }
 .bar.flag { box-shadow: inset 0 3px 0 var(--fault); }
 .bar.flag > i { background: var(--fault); }
 
-.controls { display: grid; grid-template-columns: minmax(0, 1fr) 92px; gap: 10px; }
+.controls { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
 .voice-pick { display: flex; gap: 6px; }
 .play .i-stop { display: none; }
 .play.on { border-color: var(--signal); color: var(--signal); }
@@ -331,9 +322,11 @@ textarea { resize: vertical; line-height: 1.55; }
 .play.loading.building svg { opacity: 0.6; }
 .sample.on { border-color: var(--signal); color: var(--signal); }
 .actions { display: flex; flex-direction: column; gap: 6px; width: 116px; }
+.sub { display: flex; flex-direction: column; gap: 6px; }
 .actions a { text-decoration: none; text-align: center; }
 .actions a.quiet { color: inherit; }
-.actions a.primary { display: block; }
+/* The primary button, a link or a button, is the same size and centred the same way. */
+.actions .primary { display: flex; align-items: center; justify-content: center; min-height: 38px; text-align: center; }
 /* Desktop: the ⋯ sits in the card's top-right corner, above the actions. */
 @media (min-width: 901px) { .actions { margin-top: 26px; } }
 
@@ -627,6 +620,12 @@ input[type="range"] { accent-color: var(--signal); width: 100%; }
 .pwa-addr { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .pwa-addr code { padding: 7px 10px; border-radius: 8px; background: var(--track); overflow-wrap: anywhere; }
 
+/* Settings: the whole library */
+.s-note { margin: 6px 0 16px; }
+.s-next { margin-top: 14px; }
+.s-actions { display: flex; gap: 8px; margin-top: 14px; }
+.s-actions button { flex: 1; min-height: 40px; }
+
 /* Settings: GPU servers */
 .s-sub { margin: 0 0 6px; font-size: 15px; }
 .g-list li { grid-template-columns: minmax(0, 1fr) auto; }
@@ -683,16 +682,14 @@ input[type="range"] { accent-color: var(--signal); width: 100%; }
 
 /* Small screens ----------------------------------------------------------- */
 @media (max-width: 900px) {
-  .batch { align-items: flex-end; }
-  .count { flex: 1 0 100%; margin: 0 0 2px; }
-  .batch .field { flex: 1 1 180px; width: auto; }
-  .batch-actions { margin-left: auto; }
   .book { grid-template-columns: 56px minmax(0, 1fr); gap: 12px 14px; padding: 14px; }
   .cover { width: 56px; height: 56px; }
   .controls, .actions { grid-column: 1 / -1; }
-  .controls { grid-template-columns: minmax(0, 1fr) minmax(92px, 140px); }
-  .actions { flex-direction: row; flex-wrap: wrap; width: auto; gap: 8px; }
-  .actions button, .actions a { flex: 1 1 calc(33.333% - 6px); min-height: 40px; }
+  .actions { display: grid; width: auto; max-width: 480px; gap: 8px; }
+  .sub { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; }
+  .actions button, .actions a { min-height: 40px; }
+  .actions .primary { min-height: 44px; }
+  .sub > * { padding-left: 6px; padding-right: 6px; }
   .info { padding-right: 38px; }
 }
 @media (max-width: 640px) {
@@ -732,13 +729,8 @@ input[type="range"] { accent-color: var(--signal); width: 100%; }
   .drop { flex-direction: column; align-items: stretch; text-align: center; }
   .drop-buttons { width: 100%; }
   .drop-buttons button { flex: 1 1 100%; min-height: 48px; }
-  .batch { gap: 10px 12px; }
-  .batch .field { flex-basis: 100%; width: 100%; }
-  .batch-actions { width: 100%; margin-left: 0; }
-  .batch-actions button { flex: 1; min-height: 44px; }
   .book { padding: 12px; }
   /* Voice, format and mood stacked, so voice names aren't cut to "Amy (US,". */
-  .controls { grid-template-columns: 1fr; }
   .voice-list li { grid-template-columns: auto minmax(0, 1fr); }
   .versions li { grid-template-columns: 1fr; }
   .v-actions > * { flex: 1; text-align: center; }
@@ -781,7 +773,7 @@ input[type="range"] { accent-color: var(--signal); width: 100%; }
 
   /* Touch-friendly fields: 16px also stops iOS from zooming on focus. */
   select, textarea, input:not([type="checkbox"]):not([type="radio"]):not([type="range"]) { font-size: 16px; }
-  .actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .actions { max-width: none; }
   .actions button, .actions a {
     width: 100%;
     min-height: 44px;
@@ -791,7 +783,7 @@ input[type="range"] { accent-color: var(--signal); width: 100%; }
     white-space: normal;
     text-align: center;
   }
-  .actions .primary { grid-column: 1 / -1; min-height: 48px; }
+  .actions .primary { min-height: 48px; }
   .book > .more { top: 6px; right: 6px; width: 40px; height: 40px; opacity: 1; }
   .icon { width: 44px; height: 44px; }
 

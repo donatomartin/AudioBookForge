@@ -22,7 +22,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from . import (audiofile, config, covers, db, gpus, listeners, lookup, parsers, previews, publish, readalong,
-               textprep, transcript, versions, voices)
+               settings, textprep, transcript, versions, voices)
 
 BUSY = {"voicing", "assembling", "checking", "transcribing"}
 STARTABLE = {"ready", "done", "failed", "cancelled"}
@@ -35,6 +35,7 @@ parse_pool = ThreadPoolExecutor(max_workers=2)
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     db.init()
+    settings.apply()
     config.BOOKS_DIR.mkdir(parents=True, exist_ok=True)
     for book in db.books_by_status("parsing"):
         parse_pool.submit(parse_book, book["id"])
@@ -560,6 +561,28 @@ def bulk_patch(body: BulkPatch):
         apply_patch(book, BookPatch(voice=body.voice, fmt=body.fmt, speed=body.speed, qa=body.qa))
         changed += 1
     return {"changed": changed}
+
+
+class FormatBody(BaseModel):
+    fmt: str
+
+
+@app.put("/api/format")
+def set_format(body: FormatBody):
+    """One format for the whole library: new books use it, and every book is set
+    to it. Finished books then show Rebuild, since their file is in another format."""
+    if body.fmt not in config.FORMATS:
+        raise HTTPException(400, "Unknown format")
+    settings.save(format=body.fmt)
+    config.DEFAULT_FORMAT = body.fmt
+    rebuild = 0
+    for book in db.list_books():
+        if book["kind"] == "audio" or book["fmt"] == body.fmt:
+            continue
+        db.update_book(book["id"], fmt=body.fmt)
+        if pending_change({**book, "fmt": body.fmt}):
+            rebuild += 1
+    return {"format": body.fmt, "rebuild": rebuild}
 
 
 class Ids(BaseModel):

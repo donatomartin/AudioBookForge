@@ -78,24 +78,10 @@
       </div>
     </section>
 
-    <section id="batch" class="batch" hidden>
-      <p id="count" class="count"></p>
-      <div class="field">
-        <label for="all-voice">Voice for all</label>
-        <select id="all-voice"></select>
-      </div>
-      <div class="field">
-        <label for="all-fmt">Format for all</label>
-        <select id="all-fmt"></select>
-      </div>
-      <div class="batch-actions">
-        <button type="button" class="quiet" id="clear-done">Clear finished</button>
-        <button type="button" class="primary" id="start-all">Start all ready</button>
-      </div>
-    </section>
+    <p id="count" class="count" hidden></p>
 
     <ol id="books" class="books"></ol>
-    <p id="empty" class="empty">No books yet. Add one or more files and each gets its own voice and format.</p>
+    <p id="empty" class="empty">No books yet. Add one or more files and each gets its own voice.</p>
   </main>
 
   <template id="row-tpl">
@@ -122,10 +108,6 @@
             </button>
           </div>
         </div>
-        <div class="field">
-          <label class="lbl-fmt">Format</label>
-          <select class="fmt"></select>
-        </div>
         <div class="field mood-field" hidden>
           <label class="lbl-mood">Mood</label>
           <select class="mood"></select>
@@ -135,11 +117,13 @@
       <div class="actions">
         <a class="primary read" hidden>Read along</a>
         <button type="button" class="primary act"></button>
-        <button type="button" class="quiet send" hidden>Send to server</button>
-        <button type="button" class="quiet redo" hidden
-                title="Voice the chapters flagged as misread again, then rebuild the file">Redo misread</button>
-        <button type="button" class="quiet details">Details</button>
-        <button type="button" class="quiet danger remove">Remove</button>
+        <div class="sub">
+          <button type="button" class="quiet send" hidden>Send to server</button>
+          <button type="button" class="quiet redo" hidden
+                  title="Voice the chapters flagged as misread again, then rebuild the file">Redo misread</button>
+          <button type="button" class="quiet details">Details</button>
+          <button type="button" class="quiet danger remove">Remove</button>
+        </div>
       </div>
       <button type="button" class="more" aria-label="Export the audio or the text" title="Export">
         <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="3" cy="8" r="1.5"/><circle cx="8" cy="8" r="1.5"/><circle cx="13" cy="8" r="1.5"/></svg>
@@ -301,6 +285,21 @@
     <div class="sheet-body">
       <h3 class="s-sub">Appearance</h3>
       <div id="appearance" class="appearance"></div>
+      <h3 class="s-sub s-gap">Audiobooks</h3>
+      <div class="field">
+        <label for="s-fmt">Format of every audiobook</label>
+        <select id="s-fmt"></select>
+      </div>
+      <p class="hint s-note">Changing the format applies to all your books. Every audiobook already built then has to be
+        rebuilt to match; its files stay as they are until you press Rebuild.</p>
+      <div class="field s-next">
+        <label for="all-voice">Voice for all books</label>
+        <select id="all-voice"></select>
+      </div>
+      <div class="s-actions">
+        <button type="button" class="quiet" id="clear-done">Clear finished</button>
+        <button type="button" class="primary" id="start-all">Start all ready</button>
+      </div>
       <h3 class="s-sub s-gap">Install as an app</h3>
       <div id="pwa-install" class="pwa-install"></div>
       <h3 class="s-sub s-gap">GPU servers</h3>

@@ -53,7 +53,7 @@ model is downloaded at first use from the project that publishes it (see
 | **Narration check** | Whisper transcribes a sample of every chapter and compares it with the text. A misread chapter is flagged, and **Redo** voices only the flagged chapters again. |
 | **Versions** | Each voice a book has been made in is kept. Switching back to one takes seconds, and Read along changes voice on the same word. |
 | **Read before voicing** | A book that isn't voiced yet opens in the reader as text, with **Voice it now** above it. |
-| **Exports** | The small **⋯** under a book's buttons downloads its audio, its text as one plain-text file, and the voice it's read in, if you made that voice. In **Compare voices**, each voice you made has its own **⋯**. |
+| **Exports** | The small **⋯** in a book's top-right corner downloads its audio and its text as one plain-text file. In **Compare voices**, each voice you made has its own **⋯** for its zip. The audio format is one setting for the whole library, in **Settings → Audiobooks**: changing it means rebuilding the books already built. |
 
 ### Read along
 
@@ -114,7 +114,7 @@ of them, such as audiobooks they read.
      reads books on any CPU.
 5. **You pick by ear.** Nothing goes into Forge's voice list until you choose
    **Use this one**.
-6. **Take it elsewhere if you like.** **⋯ → Voice** downloads a zip of its
+6. **Take it elsewhere if you like.** **⋯** beside it in **Compare voices** downloads a zip of its
    files, with a README on using them in another Forge or with Piper, Kokoro
    or Qwen3-TTS.
 

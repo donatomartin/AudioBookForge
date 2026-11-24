@@ -141,15 +141,11 @@ function createRow(book) {
   row.dataset.id = book.id;
   const voice = $(".voice", row);
   const mood = $(".mood", row);
-  const fmt = $(".fmt", row);
   voice.id = `voice-${book.id}`;
   mood.id = `mood-${book.id}`;
-  fmt.id = `fmt-${book.id}`;
   $(".lbl-voice", row).htmlFor = voice.id;
   $(".lbl-mood", row).htmlFor = mood.id;
-  $(".lbl-fmt", row).htmlFor = fmt.id;
   fillVoiceSelect(voice);
-  fillFormatSelect(fmt);
 
   voice.title = "✓ means this book is already made in that voice: picking it switches over at once.";
   const pick = async (json) => {
@@ -161,8 +157,6 @@ function createRow(book) {
     pick({ voice: voice.value });
   });
   mood.addEventListener("change", () => pick({ mood: mood.value }));
-  fmt.addEventListener("change", () =>
-    api(`/api/books/${book.id}`, { method: "PATCH", json: { fmt: fmt.value } }).catch(fail));
   $(".play", row).addEventListener("click", (e) => {
     const b = S.books.get(book.id);
     const moodValue = $(".mood-field", row).hidden ? null : mood.value;
@@ -266,6 +260,17 @@ function renderMeter(meter, b) {
   meter.setAttribute("aria-label", `${plural(on, "chapter")} to read out of ${chapters.length}`);
 }
 
+// One primary button in the first place, the other (when it's showing) quiet
+// beside Details and Remove.
+function slot(main, sub, primary, other) {
+  primary.classList.add("primary");
+  primary.classList.remove("quiet");
+  other.classList.remove("primary");
+  other.classList.add("quiet");
+  if (primary.parentElement !== main || main.firstElementChild !== primary) main.prepend(primary);
+  if (other.parentElement !== sub) sub.prepend(other);
+}
+
 function updateRow(row, b) {
   const busy = BUSY.has(b.status) || b.status === "queued" || b.status === "parsing";
   const audio = b.kind === "audio";  // an audiobook added for Read along: no voice or format to pick
@@ -294,12 +299,10 @@ function updateRow(row, b) {
   renderMeter($(".meter", row), b);
 
   const voice = $(".voice", row);
-  const fmt = $(".fmt", row);
   if (document.activeElement !== voice && voice.value !== b.voice) voice.value = b.voice;
-  if (document.activeElement !== fmt && fmt.value !== b.fmt) fmt.value = b.fmt;
   if (document.activeElement !== voice) syncMoodSelect(row, b.voice, b.mood);
   markMade(row, b);
-  voice.disabled = fmt.disabled = $(".mood", row).disabled = busy;
+  voice.disabled = $(".mood", row).disabled = busy;
 
   const act = $(".act", row);
   const rebuild = needsRebuild(b);
@@ -333,10 +336,10 @@ function updateRow(row, b) {
     : b.read_url ? `Opens on ${S.cfg.publish_host}, where your place is kept for every device`
     : b.readalong ? "Listen while the text follows along"
     : "Made before Read along existed: open it to rebuild with word timings";
-  // Reading is the main thing to do with a book when it's there; the other
-  // action (Start, Rebuild, Cancel…) steps back to a quiet button beside it.
-  act.classList.toggle("primary", read.hidden);
-  act.classList.toggle("quiet", !read.hidden);
+  // The primary button always sits in the same place and follows the book's
+  // state: Read along once it's built and up to date, otherwise the next step.
+  const readFirst = act.hidden;
+  slot($(".actions", row), $(".sub", row), readFirst ? read : act, readFirst ? act : read);
   const send = $(".send", row);
   send.hidden = !(S.cfg.publish_url && b.status === "done");
   if (!send.disabled) send.textContent = b.read_url ? "Send again" : "Send to server";
@@ -362,7 +365,7 @@ function render(list) {
   });
 
   $("#empty").hidden = list.length > 0;
-  $("#batch").hidden = list.length === 0;
+  $("#count").hidden = list.length === 0;
   const ready = list.filter((b) => STARTABLE.has(b.status) && b.status !== "done" && b.chapters.some((c) => c.include)).length;
   const working = list.filter((b) => BUSY.has(b.status) || b.status === "queued").length;
   $("#count").textContent = `${plural(list.length, "book")}` + (working ? `, ${working} in progress` : "");
@@ -993,20 +996,36 @@ function wireStatic() {
   });
 
   const allVoice = $("#all-voice");
-  const allFmt = $("#all-fmt");
   fillVoiceSelect(allVoice, true);
-  fillFormatSelect(allFmt, true);
-  const bulk = async (field, select) => {
-    if (!select.value) return;
+  allVoice.addEventListener("change", async () => {
+    if (!allVoice.value) return;
     const ids = [...S.books.values()].filter((b) => !BUSY.has(b.status) && b.status !== "queued").map((b) => b.id);
     try {
-      const res = await api("/api/bulk", { method: "POST", json: { ids, [field]: select.value } });
+      const res = await api("/api/bulk", { method: "POST", json: { ids, voice: allVoice.value } });
       toast(`Updated ${plural(res.changed, "book")}`);
     } catch (err) { fail(err); }
-    select.value = "";
-  };
-  allVoice.addEventListener("change", () => bulk("voice", allVoice));
-  allFmt.addEventListener("change", () => bulk("fmt", allFmt));
+    allVoice.value = "";
+  });
+
+  // The format is one setting for the whole library: changing it means every
+  // audiobook already built has to be built again.
+  const sFmt = $("#s-fmt");
+  fillFormatSelect(sFmt);
+  sFmt.value = S.cfg.default_format;
+  sFmt.addEventListener("change", async () => {
+    const was = S.cfg.default_format;
+    const built = [...S.books.values()].filter((b) => b.status === "done" && b.kind !== "audio").length;
+    const label = S.cfg.formats.find((f) => f.id === sFmt.value)?.label || sFmt.value;
+    const warn = built
+      ? `Switch every audiobook to ${label}?\n\n${plural(built, "audiobook")} already built will have to be rebuilt, one by one, before they match. Their current files stay until you rebuild.`
+      : `Make ${label} the format of every audiobook?`;
+    if (!confirm(warn)) { sFmt.value = was; return; }
+    try {
+      const res = await api("/api/format", { method: "PUT", json: { fmt: sFmt.value } });
+      S.cfg.default_format = res.format;
+      toast(res.rebuild ? `${label} it is. ${plural(res.rebuild, "audiobook")} now to rebuild.` : `${label} it is.`);
+    } catch (err) { sFmt.value = was; fail(err); }
+  });
 
   $("#start-all").addEventListener("click", async () => {
     const ids = [...S.books.values()].filter((b) => STARTABLE.has(b.status) && b.status !== "done").map((b) => b.id);
