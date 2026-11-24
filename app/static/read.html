@@ -40,7 +40,7 @@
 </head>
 <body class="reader">
   <header class="r-top">
-    <a class="icon r-back" href="/" aria-label="Back to your books" title="Back to your books">
+    <a class="r-back" href="/" aria-label="Back to your books" title="Back to your books">
       <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3L5 8l5 5" fill="none"/></svg>
     </a>
     <div class="r-heading">
@@ -52,22 +52,31 @@
         <span class="r-avatar" id="r-who-initial" aria-hidden="true"></span>
         <span class="r-who-name" id="r-who-name"></span>
       </button>
-      <button type="button" class="icon r-tool" id="r-smaller" aria-label="Smaller text" title="Smaller text">A<small>−</small></button>
-      <button type="button" class="icon r-tool" id="r-bigger" aria-label="Bigger text" title="Bigger text">A<small>+</small></button>
-      <button type="button" class="icon r-tool" id="r-theme" aria-label="Switch light or dark" title="Switch light or dark">
-        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5a5.5 5.5 0 1 0 0 11z" stroke="none"/><circle cx="8" cy="8" r="5.5" fill="none"/></svg>
-      </button>
-      <button type="button" class="quiet r-marks-btn" id="r-voice-btn" title="Change the voice">
+      <button type="button" class="r-tool" id="r-voice-btn" title="Change the voice">
         <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="6" y="2" width="4" height="8" rx="2" fill="none"/><path d="M3.5 8a4.5 4.5 0 0 0 9 0M8 12.5V14" fill="none"/></svg>
-        Voice
+        <span class="r-tool-label">Voice</span>
       </button>
-      <button type="button" class="quiet r-marks-btn" id="r-marks">
+      <button type="button" class="r-tool" id="r-marks" title="Checkpoints">
         <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5h8v11l-4-3-4 3z" fill="none"/></svg>
-        Checkpoints
+        <span class="r-tool-label">Checkpoints</span>
+      </button>
+      <button type="button" class="r-tool" id="r-display-btn" popovertarget="r-display" title="Text size and colours" aria-label="Text size and colours">
+        <span class="r-aa" aria-hidden="true">A<small>a</small></span>
       </button>
     </div>
   </header>
 
+  <div class="r-display" id="r-display" popover>
+    <div class="r-d-row">
+      <span class="r-d-label">Text size</span>
+      <div class="r-stepper">
+        <button type="button" id="r-smaller" aria-label="Smaller text" title="Smaller text">A<small>−</small></button>
+        <output id="r-size-out" aria-live="polite"></output>
+        <button type="button" id="r-bigger" aria-label="Bigger text" title="Bigger text">A<small>+</small></button>
+      </div>
+    </div>
+    <div id="r-appearance" class="appearance"></div>
+  </div>
 
   <div class="r-revoice" id="r-revoice" role="status" hidden>
     <span id="r-revoice-text"></span>
@@ -207,6 +216,7 @@
 
   <div id="r-toast" class="toast" role="status" aria-live="polite"></div>
   <audio id="r-audio" preload="metadata"></audio>
+  <script src="/static/theme.js"></script>
   <script src="/static/pwa.js"></script>
   <script src="/static/read.js"></script>
 </body>

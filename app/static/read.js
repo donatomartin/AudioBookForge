@@ -1140,13 +1140,9 @@ async function checkRevoice() {
 }
 
 // ---------------------------------------------------------------- wiring
-function applyTheme(theme) {
-  if (theme === "light") document.documentElement.dataset.theme = "light";
-  else delete document.documentElement.dataset.theme;
-}
-
 function setSize(px) {
   document.body.style.setProperty("--r-size", `${px}px`);
+  $("#r-size-out").textContent = px;
   store.set("readSize", px);
   requestAnimationFrame(() => { refreshPill(); R.center = true; kick(); });
 }
@@ -1221,14 +1217,11 @@ function wire() {
   for (const b of document.querySelectorAll("[data-close]")) b.addEventListener("click", () => b.closest("dialog").close());
   wireListeners();
 
-  // Text size and theme.
+  // Text size, and the theme, palette and accent (theme.js).
   $("#r-smaller").addEventListener("click", () => setSize(SIZES[Math.max(0, SIZES.indexOf(currentSize()) - 1)]));
   $("#r-bigger").addEventListener("click", () => setSize(SIZES[Math.min(SIZES.length - 1, SIZES.indexOf(currentSize()) + 1)]));
-  $("#r-theme").addEventListener("click", () => {
-    const next = document.documentElement.dataset.theme === "light" ? "dark" : "light";
-    try { localStorage.setItem("theme", next); } catch {}
-    applyTheme(next);
-  });
+  $("#r-size-out").textContent = currentSize();
+  ForgeTheme.mount($("#r-appearance"));
 
   // Keyboard: space plays, arrows skip, shift+arrows change chapter, B marks.
   addEventListener("keydown", (e) => {
