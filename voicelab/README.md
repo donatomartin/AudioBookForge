@@ -18,7 +18,7 @@ It's on by default wherever there's an NVIDIA GPU: `deploy/windows-converter.ps1
 leaves it out). Cloned voices also need a GPU server: Forge's **Settings → GPU
 servers** shows how to set one up. By hand:
 `docker compose -f docker-compose.yml -f docker-compose.gpu.yml -f docker-compose.voice.yml up -d --build`.
-Forge's header then shows **Create a voice**.
+Forge's header then shows **Custom voices**.
 
 On a server without a GPU, point Forge at the PC's Forge:
 
@@ -26,7 +26,7 @@ On a server without a GPU, point Forge at the PC's Forge:
 VOICELAB_URL=http://<PC address>:8080
 ```
 
-The server then shows **Create a voice** too and passes `/createvoice` on to
+The server then shows **Custom voices** too and passes `/createvoice` on to
 the PC, uploads and live progress included. When the PC is off it shows a
 page saying so, and opens the voice creator by itself once the PC answers.
 With HTTPS, nginx passes `/createvoice/` with no upload size limit.

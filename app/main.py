@@ -334,7 +334,7 @@ def get_config():
         "publish_url": config.PUBLISH_URL or None,
         "publish_host": _host(publish.site_url() or config.PUBLISH_URL) or None,
         "site_url": config.SITE_URL or None,
-        "voicelab": bool(config.VOICELAB_URL),  # shows "Create a voice", even while it's offline
+        "voicelab": bool(config.VOICELAB_URL),  # shows "Custom voices", even while it's offline
     }
 
 
@@ -1149,7 +1149,7 @@ def gpu_server_bench(server_id: str, body: GpuBenchBody):
     found = sorted((v for v in voices.list_voices() if v["engine"] == "clone"),
                    key=lambda v: v["model"] != "qwen3-tts-1.7b")
     if not found:
-        raise HTTPException(409, "A benchmark speaks in a cloned voice: make one in Create a voice first. "
+        raise HTTPException(409, "A benchmark speaks in a cloned voice: make one in Custom voices first. "
                                  "Each card is benchmarked by itself before its first job anyway.")
     audio = Path(found[0]["ref_audio"]).read_bytes()
     key = ref_key(audio, found[0]["ref_text"])

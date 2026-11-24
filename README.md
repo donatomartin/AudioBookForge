@@ -278,7 +278,7 @@ No Windows? A PC can be any Linux machine with an NVIDIA GPU. Set
 The voice creator is on wherever there's an NVIDIA GPU (each GPU PC):
 `windows-converter.ps1`, `wsl-deploy.sh` and `install.sh` add it there, and
 leave it out on machines without one. Forge's header then shows
-**Create a voice**.
+**Custom voices**.
 
 Forge and the voice creator take turns on the GPU (`app/gpushare.py`). Voicing
 a book always goes first: training pauses, saves its place, and carries on
