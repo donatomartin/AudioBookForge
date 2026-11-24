@@ -50,7 +50,7 @@
 /* Text ----------------------------------------------------------------------- */
 .r-main {
   max-width: none;
-  padding: calc(var(--r-top) + 6vh) 20px calc(var(--r-bottom) + 50vh);
+  padding: calc(var(--r-top) + 6vh) max(20px, env(safe-area-inset-right)) calc(var(--r-bottom) + 50vh) max(20px, env(safe-area-inset-left));
 }
 
 .r-status {
@@ -461,22 +461,72 @@
 
 /* Small screens ------------------------------------------------------------ */
 @media (max-width: 640px) {
-  .reader { --r-size: 18px; --r-top: 56px; --r-bottom: 156px; }
-  /* Room for who's listening beside the text and theme buttons. */
-  .r-top { gap: 8px; }
-  .r-tools { gap: 4px; }
-  .r-who-btn { width: 32px; padding: 0; justify-content: center; border: 0; }
+  .reader { --r-size: 18px; --r-top: 100px; --r-bottom: 204px; }
+
+  /* Header, two rows: the way back and the title, then the tools spread evenly
+     as big, same-size buttons. */
+  .r-top {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr);
+    grid-template-rows: 48px 44px;
+    align-items: center;
+    gap: 0 10px;
+    padding-top: 4px;
+    padding-bottom: 4px;
+  }
+  .r-back, .r-tool, .r-marks-btn, .r-who-btn {
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 12px;
+    justify-content: center;
+  }
+  .r-tool, .r-marks-btn { background: color-mix(in srgb, var(--track) 80%, transparent); }
+  .r-back { background: color-mix(in srgb, var(--track) 80%, transparent); }
+  .r-back svg { width: 22px; height: 22px; }
+  .r-tools { grid-column: 1 / -1; justify-content: space-between; gap: 6px; }
+  .r-back, .r-tool, .r-marks-btn, .r-who-btn { flex: none; align-items: center; }
+  .r-tool { font-size: 20px; }
+  .r-tool small { font-size: 13px; margin-left: 1px; }
+  #r-theme svg, .r-marks-btn svg { width: 22px; height: 22px; }
+  .r-marks-btn { font-size: 0; gap: 0; }
+  .r-who-btn .r-avatar { width: 36px; height: 36px; font-size: 16px; }
   .r-who-name { display: none; }
-  .r-main { padding-left: 16px; padding-right: 16px; }
+  .r-book { font-size: 16px; }
+  .r-main { padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); }
   .r-b { margin-left: -0.5em; margin-right: -0.5em; padding-left: 0.5em; padding-right: 0.5em; }
-  .r-marks-btn { padding: 0; width: 36px; justify-content: center; font-size: 0; gap: 0; }
-  .r-tool { width: 32px; }
-  .r-controls { gap: 2px; }
-  .r-btn { min-width: 40px; }
-  .r-speed, .r-sleep { min-width: 48px; }
-  .r-speeds .r-speed { min-width: 40px; }
-  .r-step { min-width: 26px; }
-  .r-sleep span { font-size: 12px; }
+
+  /* Player, two rows: chapter and skip buttons around a big play button, then
+     the sleep timer and speed as chips. */
+  .r-controls {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    justify-items: center;
+    align-items: center;
+    gap: 6px 0;
+    margin-top: 8px;
+  }
+  #r-prev-ch { grid-area: 1 / 1; }
+  #r-back { grid-area: 1 / 2; }
+  #r-play { grid-area: 1 / 3; }
+  #r-fwd { grid-area: 1 / 4; }
+  #r-next-ch { grid-area: 1 / 5; }
+  #r-sleep { grid-area: 2 / 1 / 3 / 3; justify-self: start; }
+  .r-speeds { grid-area: 2 / 3 / 3 / 6; justify-self: end; }
+  .r-btn { min-width: 52px; height: 52px; }
+  .r-btn svg { width: 30px; height: 30px; }
+  .r-skip svg { width: 36px; height: 36px; }
+  .r-skip span { font-size: 10px; }
+  .r-play { width: 68px; height: 68px; }
+  .r-play svg { width: 30px; height: 30px; }
+  .r-sleep, .r-speeds { height: 44px; border: 1px solid var(--line); border-radius: 999px; }
+  .r-sleep { min-width: 0; padding: 0 14px 0 12px; gap: 8px; font-size: 14px; }
+  .r-sleep svg { width: 18px; height: 18px; }
+  .r-sleep span { font-size: 14px; }
+  .r-speeds .r-btn { height: 42px; }
+  .r-speeds .r-speed { min-width: 52px; font-size: 15px; }
+  .r-step { min-width: 44px; font-size: 22px; }
   .r-resume { flex-wrap: wrap; }
   .r-resume-text { flex-basis: 100%; }
   .r-resume button { flex: 1; }
