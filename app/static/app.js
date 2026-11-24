@@ -8,7 +8,6 @@ const S = {
   audio: new Audio(),
   audioUrl: null,
   playingBtn: null,
-  updating: new Set(),  // books with an Update info lookup running
   sampleToken: 0,
   compareToken: 0,     // bumps when the compare dialog closes, stopping its requests
   compareId: null,
@@ -174,7 +173,6 @@ function createRow(book) {
   $(".send", row).addEventListener("click", (e) => sendToServer(book.id, e.currentTarget));
   $(".compare", row).addEventListener("click", () => openCompare(book.id));
   $(".details", row).addEventListener("click", () => openDetails(book.id));
-  $(".update", row).addEventListener("click", (e) => updateInfo(book.id, e.currentTarget));
   $(".remove", row).addEventListener("click", () => removeBook(book.id));
   $(".meter", row).addEventListener("click", () => openDetails(book.id));
   moreMenu($(".more", row), () => bookExports(S.books.get(book.id)));
@@ -305,9 +303,10 @@ function updateRow(row, b) {
 
   const act = $(".act", row);
   const rebuild = needsRebuild(b);
+  act.hidden = false;
   act.disabled = false;
   if (rebuild) act.textContent = b.pending === "voice" ? "Make this voice" : "Rebuild";
-  else if (b.status === "done") act.textContent = "Download";
+  else if (b.status === "done") act.hidden = true;  // Read along is the way in; the ⋯ menu exports
   else if (CANCELLABLE.has(b.status)) act.textContent = "Cancel";
   else if (b.status === "parsing") { act.textContent = "Reading"; act.disabled = true; }
   else if (BUSY.has(b.status)) { act.textContent = "Finishing"; act.disabled = true; }
@@ -322,12 +321,6 @@ function updateRow(row, b) {
     : b.origin ? `Voice it on ${b.origin} with your changes. This copy is replaced when it’s done.`
     : b.pending === "voice" ? "Voice the book in this voice. The voices it’s already made in are kept."
     : "Make the audiobook file again with your changes. Parts that didn’t change are reused.";
-  // While a rebuild is waiting, the file as it was last made can still be downloaded.
-  const download = $(".download", row);
-  const current = b.versions?.find((v) => v.current);
-  download.hidden = !rebuild;
-  download.href = `/api/books/${b.id}/file`;
-  download.title = current ? `The copy in ${current.label}` : "The file as it was last made";
   // Once a book is on the server, Read along opens there: one place per book
   // for every device.
   // A book not voiced yet can be read already; Read along comes once it's voiced.
@@ -340,6 +333,10 @@ function updateRow(row, b) {
     : b.read_url ? `Opens on ${S.cfg.publish_host}, where your place is kept for every device`
     : b.readalong ? "Listen while the text follows along"
     : "Made before Read along existed: open it to rebuild with word timings";
+  // Reading is the main thing to do with a book when it's there; the other
+  // action (Start, Rebuild, Cancel…) steps back to a quiet button beside it.
+  act.classList.toggle("primary", read.hidden);
+  act.classList.toggle("quiet", !read.hidden);
   const send = $(".send", row);
   send.hidden = !(S.cfg.publish_url && b.status === "done");
   if (!send.disabled) send.textContent = b.read_url ? "Send again" : "Send to server";
@@ -349,7 +346,6 @@ function updateRow(row, b) {
   redo.hidden = !(misread && STARTABLE.has(b.status));
   redo.title = `Voice the ${plural(misread, "chapter")} flagged as misread again, then rebuild the file`;
   $(".remove", row).disabled = b.status === "assembling" || b.status === "checking";
-  $(".update", row).disabled = busy || b.status === "parsing" || S.updating.has(b.id);
 }
 
 function render(list) {
@@ -384,7 +380,6 @@ async function primaryAction(id) {
   if (!b) return;
   try {
     if (needsRebuild(b)) await rebuildBook(id);
-    else if (b.status === "done") window.location.href = `/api/books/${id}/file`;
     // A server copy is voiced on the PC; an added audiobook's text is made where it is.
     else if (b.origin && b.kind !== "audio" && STARTABLE.has(b.status)) await rebuildBook(id);
     else if (CANCELLABLE.has(b.status)) await api(`/api/books/${id}/cancel`, { method: "POST" });
@@ -507,8 +502,6 @@ function bookExports(b) {
   if (b.chapters.some((c) => c.include && c.words)) {
     items.push({ label: "Text (TXT)", href: `/api/books/${b.id}/text`, title: "The chapters read aloud, as plain text" });
   }
-  const v = b.kind !== "audio" && S.cfg.voices.find((x) => x.id === b.voice);
-  if (v && v.group === "Your voices") items.push(voiceExport(v));
   return items;
 }
 
@@ -850,31 +843,6 @@ async function useCover(url, btn) {
     toast("Cover changed");
   } catch (err) { fail(err); }
   btn.disabled = false;
-}
-
-// Update info: fill in a clear match straight away, otherwise let the user pick.
-async function updateInfo(id, btn) {
-  S.updating.add(id);
-  btn.disabled = true;
-  btn.textContent = "Looking up";
-  try {
-    const r = await api(`/api/books/${id}/match`, { method: "POST" });
-    if (r.applied) {
-      toast(r.note);
-      refreshCover(id);
-    } else {
-      await openDetails(id);
-      openLookup(r.results, !r.results.length
-        ? "Nothing close was found. Try a shorter title, or check the author’s name."
-        : r.clear
-          ? "The best match has nothing new to add. Pick another book or a cover, or close this."
-          : "No clear match. Pick the right book; its details fill the form, and you save to keep them.");
-    }
-  } catch (err) { fail(err); }
-  S.updating.delete(id);
-  btn.textContent = "Update info";
-  const b = S.books.get(id);
-  if (b) updateRow(btn.closest(".book"), b);
 }
 
 async function openEditor(bookId, idx, title) {
