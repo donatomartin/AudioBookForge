@@ -320,6 +320,43 @@ def health():
     return {"ok": True}
 
 
+@app.get("/manifest.webmanifest")
+def web_manifest():
+    """Makes Forge installable as an app (see static/pwa.js and docs/pwa.md)."""
+    icons = "/static/icons"
+    manifest = {
+        "id": "/",
+        "name": "Audiobook Forge",
+        "short_name": "Forge",
+        "description": "Turn books into audiobooks, and read along as they play.",
+        "start_url": "/",
+        "scope": "/",
+        "display": "standalone",
+        "display_override": ["standalone", "minimal-ui"],
+        "orientation": "any",
+        "background_color": "#10161c",
+        "theme_color": "#10161c",
+        "categories": ["books", "entertainment"],
+        "icons": [
+            {"src": f"{icons}/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+            {"src": f"{icons}/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+            {"src": f"{icons}/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"},
+            {"src": f"{icons}/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"},
+        ],
+    }
+    if config.VOICELAB_URL:
+        manifest["shortcuts"] = [{"name": "Custom voices", "url": "/createvoice/",
+                                  "icons": [{"src": f"{icons}/icon-192.png", "sizes": "192x192", "type": "image/png"}]}]
+    return JSONResponse(manifest, media_type="application/manifest+json", headers={"Cache-Control": "no-cache"})
+
+
+@app.get("/sw.js")
+def service_worker():
+    """At the root so its scope covers the whole app."""
+    return FileResponse(config.APP_DIR / "static" / "sw.js", media_type="text/javascript",
+                        headers={"Cache-Control": "no-cache", "Service-Worker-Allowed": "/"})
+
+
 @app.get("/api/config")
 def get_config():
     return {

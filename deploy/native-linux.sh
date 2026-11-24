@@ -161,9 +161,17 @@ up() {
       LAB_WHISPER_DEVICE="${LAB_WHISPER_DEVICE:-cpu}" GPU_SHARE="${GPU_SHARE:-auto}" VOICE_LANGUAGE="${VOICE_LANGUAGE:-Spanish}" \
       "$LAB_VENV/bin/python" -m uvicorn lab.main:app --app-dir "$ROOT/voicelab" --host 127.0.0.1 --port 8001
   fi
-  start_bg web common_env "$FORGE_VENV/bin/python" -m uvicorn app.main:app --app-dir "$ROOT" --host 0.0.0.0 --port "${PORT:-8080}" --proxy-headers
+  # TLS_CERT and TLS_KEY serve Forge over HTTPS, which browsers need before they
+  # will install it as an app from another device (see docs/pwa.md).
+  local tls=() scheme=http
+  if [[ -n "${TLS_CERT:-}" && -n "${TLS_KEY:-}" ]]; then
+    [[ -r "$TLS_CERT" && -r "$TLS_KEY" ]] || die "TLS_CERT/TLS_KEY not readable: $TLS_CERT $TLS_KEY"
+    tls=(--ssl-certfile "$TLS_CERT" --ssl-keyfile "$TLS_KEY")
+    scheme=https
+  fi
+  start_bg web common_env "$FORGE_VENV/bin/python" -m uvicorn app.main:app --app-dir "$ROOT" --host 0.0.0.0 --port "${PORT:-8080}" --proxy-headers "${tls[@]}"
   start_bg worker common_env "$FORGE_VENV/bin/python" -m app.worker
-  note "Reader available on LAN at http://$(hostname -I 2>/dev/null | awk '{print $1}'):${PORT:-8080}"
+  note "Reader available on LAN at $scheme://$(hostname -I 2>/dev/null | awk '{print $1}'):${PORT:-8080}"
 }
 
 down() {

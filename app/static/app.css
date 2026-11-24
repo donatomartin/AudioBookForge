@@ -467,6 +467,11 @@ input[type="range"] { accent-color: var(--signal); width: 100%; }
 .w-rename input { flex: 1; }
 .w-add { display: flex; gap: 10px; align-items: flex-end; }
 
+/* Settings: installing */
+.s-gap { margin-top: 26px; padding-top: 18px; border-top: 1px solid var(--line); }
+.pwa-addr { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.pwa-addr code { padding: 7px 10px; border-radius: 8px; background: var(--track); overflow-wrap: anywhere; }
+
 /* Settings: GPU servers */
 .s-sub { margin: 0 0 6px; font-size: 15px; }
 .g-list li { grid-template-columns: minmax(0, 1fr) auto; }

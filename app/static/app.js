@@ -1479,6 +1479,7 @@ function wireSettings() {
     return;
   }
   $("#workers").textContent = `${plural(S.cfg.workers, "voice worker")}`;
+  ForgePWA.mount($("#pwa-install"));
   $("#create-voice").hidden = !S.cfg.voicelab;
   for (const p of document.querySelectorAll(".make-voice")) p.hidden = !S.cfg.voicelab;
   wireStatic();

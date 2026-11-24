@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Audiobook Forge</title>
+  <link rel="stylesheet" href="/static/app.css">
+  <script>try { var t = localStorage.theme, p = localStorage.palette; if (t === "light" || (t === "auto" && matchMedia("(prefers-color-scheme: light)").matches)) document.documentElement.dataset.theme = "light"; if (p && p !== "forge") document.documentElement.dataset.palette = p; } catch (e) {}</script>
+  <style>
+    body { display: grid; place-items: center; min-height: 100dvh; padding: 24px; text-align: center; }
+    .box { max-width: 380px; }
+    img { width: 72px; height: 72px; border-radius: 16px; }
+    h1 { margin: 16px 0 6px; font-size: 20px; }
+    p { margin: 0 0 20px; color: var(--mute); }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <img src="/static/icons/icon-192.png" alt="">
+    <h1>Forge isn’t answering</h1>
+    <p>Check that the server is running and that you’re on the right network or VPN, then try again.</p>
+    <button type="button" class="primary" onclick="location.href = '/'">Try again</button>
+  </div>
+</body>
+</html>
