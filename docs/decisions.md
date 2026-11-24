@@ -23,7 +23,7 @@ This fork adds, on top of upstream `kmmarin/AudioBookForge` (branch
    just isn't wanted: three isolated Python venvs instead of containers.
 6. **A conservative settings profile** (`deploy/profiles/6gb-spanish.env.example`,
    `deploy/profiles/voices.es.yaml`) for a single 6-8 GB consumer GPU, fully
-   offline (no metadata lookup, no Project Gutenberg), with Qwen3-TTS 0.6B as
+   offline (no metadata lookup), with Qwen3-TTS 0.6B as
    the only clone model and Spanish as the default voice language.
 
 ## Why AudioBookForge
