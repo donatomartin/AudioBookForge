@@ -1084,7 +1084,11 @@ function wireStatic() {
     const next = document.documentElement.dataset.theme === "light" ? "dark" : "light";
     try { localStorage.setItem("theme", next); } catch {}
     applyTheme(next);
+    window.forgeTheme();
+    document.dispatchEvent(new CustomEvent("forge-theme"));
   });
+  // Settings can change the theme too, so the button follows whatever is applied.
+  document.addEventListener("forge-theme", () => applyTheme(document.documentElement.dataset.theme === "light" ? "light" : "dark"));
   $("#d-cover-btn").addEventListener("click", () => $("#d-cover-file").click());
   $("#d-cover-file").addEventListener("change", async (e) => {
     const f = e.target.files[0];
@@ -1479,6 +1483,7 @@ function wireSettings() {
     return;
   }
   $("#workers").textContent = `${plural(S.cfg.workers, "voice worker")}`;
+  ForgeTheme.mount($("#appearance"));
   ForgePWA.mount($("#pwa-install"));
   $("#create-voice").hidden = !S.cfg.voicelab;
   for (const p of document.querySelectorAll(".make-voice")) p.hidden = !S.cfg.voicelab;

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Custom voices</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%2318222D'/><g fill='%23E8A317'><rect x='6' y='14' width='3' height='8'/><rect x='11' y='9' width='3' height='13'/><rect x='16' y='12' width='3' height='10'/><rect x='21' y='7' width='3' height='15'/></g></svg>">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -10,7 +10,27 @@
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="static/app.css">
   <link rel="stylesheet" href="static/lab.css">
-  <script>try { if (localStorage.getItem("theme") === "light") document.documentElement.dataset.theme = "light"; } catch (e) {}</script>
+  <script>
+  (function () {
+    var d = document.documentElement, S = {};
+    try { S = localStorage; } catch (e) {}
+    function ink(h) { var n = parseInt(h.slice(1), 16); return ((n >> 16) * 299 + (n >> 8 & 255) * 587 + (n & 255) * 114) / 1000 > 150 ? "#1b1405" : "#fff8ec"; }
+    function apply() {
+      var t = S.theme, p = S.palette, mq = matchMedia("(prefers-color-scheme: light)");
+      var light = t === "light" || (t === "auto" && mq.matches);
+      if (light) d.dataset.theme = "light"; else delete d.dataset.theme;
+      if (p && p !== "forge") d.dataset.palette = p; else delete d.dataset.palette;
+      var a = S[light ? "accent-light" : "accent-dark"], st = d.style;
+      if (/^#[0-9a-f]{6}$/i.test(a || "")) { st.setProperty("--signal", a); st.setProperty("--signal-ink", ink(a)); }
+      else { st.removeProperty("--signal"); st.removeProperty("--signal-ink"); }
+      var m = document.querySelector('meta[name="theme-color"]');
+      if (m) m.content = getComputedStyle(d).getPropertyValue("--paper").trim() || m.content;
+    }
+    window.forgeTheme = apply;
+    apply();
+    matchMedia("(prefers-color-scheme: light)").addEventListener("change", apply);
+  })();
+  </script>
 </head>
 <body>
   <header class="top">

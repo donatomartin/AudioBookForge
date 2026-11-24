@@ -1,5 +1,7 @@
-:root {
-  /* Dark is the default; the header button switches to light (data-theme="light"). */
+/* Colour palettes. Dark is the default; data-theme="light" switches to a palette's
+   light variant, and data-palette picks the palette. The attribute selectors are
+   not tied to :root so a preview swatch can show any palette without applying it. */
+:root, [data-palette="forge"] {
   color-scheme: dark;
   --paper: #10161c;
   --panel: #18212a;
@@ -11,12 +13,14 @@
   --signal-ink: #1b1405;
   --done: #46b378;
   --fault: #e2604f;
-  --focus: #f2b32a;
+  --focus: var(--signal);
+}
+:root {
   --radius-s: 6px;
   --radius-l: 12px;
   --font: "IBM Plex Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
 }
-:root[data-theme="light"] {
+:root[data-theme="light"], [data-palette="forge"][data-theme="light"] {
   color-scheme: light;
   --paper: #eef1f4;
   --panel: #ffffff;
@@ -28,7 +32,61 @@
   --signal-ink: #1b1405;
   --done: #2e8b57;
   --fault: #c0392b;
-  --focus: #d99510;
+}
+
+/* Catppuccin: Mocha and Latte */
+[data-palette="mocha"] {
+  --paper: #181825; --panel: #1e1e2e; --ink: #cdd6f4; --mute: #a6adc8; --line: #45475a; --track: #313244;
+  --signal: #cba6f7; --signal-ink: #1e1e2e; --done: #a6e3a1; --fault: #f38ba8; --focus: var(--signal);
+}
+[data-palette="mocha"][data-theme="light"] {
+  --paper: #e6e9ef; --panel: #eff1f5; --ink: #4c4f69; --mute: #636782; --line: #bcc0cc; --track: #ccd0da;
+  --signal: #8839ef; --signal-ink: #eff1f5; --done: #40a02b; --fault: #d20f39;
+}
+/* Sepia, by day and by lamplight */
+[data-palette="sepia"] {
+  --paper: #1b1510; --panel: #261e17; --ink: #e9dcc2; --mute: #a69580; --line: #43372a; --track: #33291f;
+  --signal: #e3a857; --signal-ink: #20150a; --done: #9dbb6a; --fault: #e07a5f; --focus: var(--signal);
+}
+[data-palette="sepia"][data-theme="light"] {
+  --paper: #eadfc8; --panel: #f6efdd; --ink: #3f3224; --mute: #6f5e49; --line: #d6c7a6; --track: #e2d5b8;
+  --signal: #a8531d; --signal-ink: #fff7e8; --done: #587a37; --fault: #b03a2e;
+}
+/* Nord: night and snow */
+[data-palette="nord"] {
+  --paper: #2e3440; --panel: #3b4252; --ink: #eceff4; --mute: #a9b3c6; --line: #4c566a; --track: #434c5e;
+  --signal: #88c0d0; --signal-ink: #2e3440; --done: #a3be8c; --fault: #d57780; --focus: var(--signal);
+}
+[data-palette="nord"][data-theme="light"] {
+  --paper: #e5e9f0; --panel: #f5f7fa; --ink: #2e3440; --mute: #566277; --line: #cdd5e1; --track: #d8dee9;
+  --signal: #4c6f9d; --signal-ink: #ffffff; --done: #4d7a3b; --fault: #b4424e;
+}
+/* Rosé Pine and Dawn */
+[data-palette="rose"] {
+  --paper: #191724; --panel: #1f1d2e; --ink: #e0def4; --mute: #908caa; --line: #403d52; --track: #26233a;
+  --signal: #ebbcba; --signal-ink: #191724; --done: #9ccfd8; --fault: #eb6f92; --focus: var(--signal);
+}
+[data-palette="rose"][data-theme="light"] {
+  --paper: #f2e9e1; --panel: #fffaf3; --ink: #575279; --mute: #6e6a89; --line: #d9d0c8; --track: #e9dfd6;
+  --signal: #b4637a; --signal-ink: #fffaf3; --done: #286983; --fault: #b0392d;
+}
+/* Solarized */
+[data-palette="solar"] {
+  --paper: #002b36; --panel: #073642; --ink: #c5d0cf; --mute: #8a9ea0; --line: #1a4a56; --track: #0e4350;
+  --signal: #b58900; --signal-ink: #002b36; --done: #859900; --fault: #e0504d; --focus: var(--signal);
+}
+[data-palette="solar"][data-theme="light"] {
+  --paper: #eee8d5; --panel: #fdf6e3; --ink: #2f4b53; --mute: #5b7279; --line: #d9d2bd; --track: #e6dfc9;
+  --signal: #b58900; --signal-ink: #002b36; --done: #6f8200; --fault: #cb3a37;
+}
+/* Gruvbox */
+[data-palette="gruv"] {
+  --paper: #1d2021; --panel: #282828; --ink: #ebdbb2; --mute: #a89984; --line: #504945; --track: #3c3836;
+  --signal: #fe8019; --signal-ink: #1d2021; --done: #b8bb26; --fault: #fb4934; --focus: var(--signal);
+}
+[data-palette="gruv"][data-theme="light"] {
+  --paper: #f2e5bc; --panel: #fbf1c7; --ink: #3c3836; --mute: #75685d; --line: #d5c4a1; --track: #ebdbb2;
+  --signal: #af3a03; --signal-ink: #fbf1c7; --done: #79740e; --fault: #9d0006;
 }
 
 * { box-sizing: border-box; }
@@ -467,8 +525,67 @@ input[type="range"] { accent-color: var(--signal); width: 100%; }
 .w-rename input { flex: 1; }
 .w-add { display: flex; gap: 10px; align-items: flex-end; }
 
-/* Settings: installing */
+/* Settings: appearance and installing */
 .s-gap { margin-top: 26px; padding-top: 18px; border-top: 1px solid var(--line); }
+.ap-label { margin: 16px 0 8px; font-size: 13px; color: var(--mute); }
+.appearance > .ap-label:first-child { margin-top: 4px; }
+.seg {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 2px;
+  max-width: 380px;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--paper);
+}
+.seg button { min-height: 38px; padding: 6px 12px; border: 0; border-radius: 8px; background: transparent; font-weight: 500; }
+.seg button:hover { background: var(--track); }
+.seg button[aria-checked="true"] { background: var(--signal); color: var(--signal-ink); }
+.pal-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.pal {
+  display: block;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: transparent;
+  text-align: left;
+}
+.pal:hover { border-color: var(--mute); }
+.pal[aria-checked="true"] { border-color: var(--signal); box-shadow: 0 0 0 1px var(--signal); }
+.pal-chips { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.pal-chip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 38px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--paper);
+  color: var(--ink);
+}
+.pal-chip b { font-size: 14px; font-weight: 600; }
+.pal-chip i { width: 10px; height: 10px; border-radius: 50%; background: var(--signal); }
+.pal-name { display: block; margin-top: 8px; font-weight: 600; font-size: 14px; }
+.pal-sub { display: block; color: var(--mute); font-size: 12px; }
+.acc-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.acc {
+  position: relative;
+  display: grid;
+  width: 40px;
+  height: 40px;
+  padding: 3px;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+}
+.acc[aria-checked="true"] { border-color: var(--ink); }
+.acc-dot { width: 100%; height: 100%; border-radius: 50%; background: var(--signal); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 22%, transparent); }
+.acc-custom .acc-dot { background: conic-gradient(#f2678a, #f2b32a, #79d27a, #35d0c0, #6cb2ff, #c4a1ff, #f2678a); }
+.acc-custom input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
 .pwa-addr { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .pwa-addr code { padding: 7px 10px; border-radius: 8px; background: var(--track); overflow-wrap: anywhere; }
 

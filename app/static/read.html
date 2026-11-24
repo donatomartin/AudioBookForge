@@ -16,7 +16,27 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Forge">
-  <script>try { if (localStorage.getItem("theme") === "light") document.documentElement.dataset.theme = "light"; } catch (e) {}</script>
+  <script>
+  (function () {
+    var d = document.documentElement, S = {};
+    try { S = localStorage; } catch (e) {}
+    function ink(h) { var n = parseInt(h.slice(1), 16); return ((n >> 16) * 299 + (n >> 8 & 255) * 587 + (n & 255) * 114) / 1000 > 150 ? "#1b1405" : "#fff8ec"; }
+    function apply() {
+      var t = S.theme, p = S.palette, mq = matchMedia("(prefers-color-scheme: light)");
+      var light = t === "light" || (t === "auto" && mq.matches);
+      if (light) d.dataset.theme = "light"; else delete d.dataset.theme;
+      if (p && p !== "forge") d.dataset.palette = p; else delete d.dataset.palette;
+      var a = S[light ? "accent-light" : "accent-dark"], st = d.style;
+      if (/^#[0-9a-f]{6}$/i.test(a || "")) { st.setProperty("--signal", a); st.setProperty("--signal-ink", ink(a)); }
+      else { st.removeProperty("--signal"); st.removeProperty("--signal-ink"); }
+      var m = document.querySelector('meta[name="theme-color"]');
+      if (m) m.content = getComputedStyle(d).getPropertyValue("--paper").trim() || m.content;
+    }
+    window.forgeTheme = apply;
+    apply();
+    matchMedia("(prefers-color-scheme: light)").addEventListener("change", apply);
+  })();
+  </script>
 </head>
 <body class="reader">
   <header class="r-top">

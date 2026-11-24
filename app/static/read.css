@@ -5,18 +5,17 @@
   --r-top: 64px;
   --r-bottom: 150px;
   --read-font: "Literata", Georgia, "Times New Roman", serif;
-  --pill: rgb(242 179 42 / 0.26);
-  --pill-edge: rgb(242 179 42 / 0.55);
-  --block-on: rgb(242 179 42 / 0.07);
+  --pill: color-mix(in srgb, var(--signal) 26%, transparent);
+  --pill-edge: color-mix(in srgb, var(--signal) 55%, transparent);
+  --block-on: color-mix(in srgb, var(--signal) 7%, transparent);
   --word-read: color-mix(in srgb, var(--ink) 72%, var(--paper));
   --word-ahead: var(--ink);
   min-height: 100vh;
   overscroll-behavior-y: none;
 }
 :root[data-theme="light"] .reader {
-  --pill: rgb(217 149 16 / 0.22);
-  --pill-edge: rgb(217 149 16 / 0.6);
-  --block-on: rgb(217 149 16 / 0.07);
+  --pill: color-mix(in srgb, var(--signal) 22%, transparent);
+  --pill-edge: color-mix(in srgb, var(--signal) 60%, transparent);
 }
 
 /* Header ------------------------------------------------------------------- */
@@ -301,7 +300,7 @@
   color: var(--signal-ink);
   display: grid;
   place-items: center;
-  box-shadow: 0 6px 18px rgb(242 179 42 / 0.28);
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--signal) 28%, transparent);
   transition: transform 0.12s ease;
 }
 .r-play:active { transform: scale(0.95); }
