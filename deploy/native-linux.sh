@@ -9,15 +9,23 @@ set -euo pipefail
 
 export UV_HTTP_TIMEOUT="${UV_HTTP_TIMEOUT:-180}"
 
+die() { printf 'error: %s\n' "$*" >&2; exit 1; }
+note() { printf '%s\n' "$*"; }
+
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# When run via `nix run`/`nix run .#native`, BASH_SOURCE[0] points into the
+# read-only Nix store (a copy of this repo, not the checkout itself). Fall
+# back to the invoking directory so data/, .env, venvs, etc. land in the
+# actual checkout instead of failing to write into the store.
+case "$ROOT" in
+  /nix/store/*) ROOT="$PWD" ;;
+esac
+[[ -f "$ROOT/.env.example" ]] || die "run this from the AudioBookForge checkout (expected $ROOT/.env.example); cd there first if using nix run"
 NATIVE="$ROOT/native"
 RUN_DIR="$NATIVE/run"
 FORGE_VENV="$NATIVE/.venv-forge"
 CLONE_VENV="$NATIVE/.venv-clone"
 LAB_VENV="$NATIVE/.venv-voicelab"
-
-die() { printf 'error: %s\n' "$*" >&2; exit 1; }
-note() { printf '%s\n' "$*"; }
 
 ensure_env() {
   if [[ ! -f "$ROOT/.env" ]]; then
