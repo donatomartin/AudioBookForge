@@ -956,7 +956,8 @@ async function refreshGpu() {
     let text = g.device === "cuda" ? "Trains on the GPU" : "Trains on the CPU";
     if (g.lab.state === "holding") text = "Using the GPU now";
     else if (g.lab.state === "waiting") text = g.forge?.busy ? "Waiting for Forge to finish voicing" : "Waiting for the GPU";
-    $("#gpu-line").textContent = text;
+    $("#gpu-line-text").textContent = text;
+    $("#gpu-line").hidden = false;
   } catch {}
 }
 
@@ -1140,11 +1141,11 @@ function wire() {
   for (const btn of document.querySelectorAll("[data-close]")) btn.addEventListener("click", () => btn.closest("dialog").close());
 
   const themeBtn = $("#theme");
-  const syncTheme = () => { themeBtn.textContent = document.documentElement.dataset.theme === "light" ? "Dark theme" : "Light theme"; };
+  const syncTheme = () => { $("#theme-label").textContent = document.documentElement.dataset.theme === "light" ? "Dark" : "Light"; };
   themeBtn.addEventListener("click", () => {
-    const light = document.documentElement.dataset.theme !== "light";
-    if (light) document.documentElement.dataset.theme = "light"; else delete document.documentElement.dataset.theme;
-    try { localStorage.setItem("theme", light ? "light" : "dark"); } catch {}
+    const next = document.documentElement.dataset.theme === "light" ? "dark" : "light";
+    try { localStorage.setItem("theme", next); } catch {}
+    window.forgeTheme?.();
     syncTheme();
   });
   syncTheme();

@@ -513,9 +513,7 @@ function bookExports(b) {
 }
 
 function applyTheme(theme) {
-  if (theme === "light") document.documentElement.dataset.theme = "light";
-  else delete document.documentElement.dataset.theme;
-  $("#theme").textContent = theme === "light" ? "Dark theme" : "Light theme";
+  $("#theme-label").textContent = theme === "light" ? "Dark" : "Light";
 }
 
 // A sample is made on the voice worker, which can take a while (the voice
@@ -1083,7 +1081,6 @@ function wireStatic() {
   $("#theme").addEventListener("click", () => {
     const next = document.documentElement.dataset.theme === "light" ? "dark" : "light";
     try { localStorage.setItem("theme", next); } catch {}
-    applyTheme(next);
     window.forgeTheme();
     document.dispatchEvent(new CustomEvent("forge-theme"));
   });
@@ -1482,7 +1479,8 @@ function wireSettings() {
     $("#empty").textContent = "Forge isn’t responding. Check that the web container is running, then reload.";
     return;
   }
-  $("#workers").textContent = `${plural(S.cfg.workers, "voice worker")}`;
+  $("#workers-text").textContent = plural(S.cfg.workers, "voice worker");
+  $("#workers").hidden = false;
   ForgeTheme.mount($("#appearance"));
   ForgePWA.mount($("#pwa-install"));
   $("#create-voice").hidden = !S.cfg.voicelab;

@@ -43,14 +43,27 @@
       <svg viewBox="0 0 32 32" aria-hidden="true"><g><rect x="4" y="15" width="4" height="9"/><rect x="10" y="9" width="4" height="15"/><rect x="16" y="12" width="4" height="12"/><rect x="22" y="6" width="4" height="18"/></g></svg>
       Audiobook Forge
     </h1>
-    <div class="top-right">
-      <p class="workers" id="workers"></p>
-      <a class="quiet create-voice" id="create-voice" href="/createvoice/" hidden
-         title="Train a new voice from a narrator’s recordings">Custom voices</a>
-      <button type="button" class="quiet theme" id="who" title="Who reads along: everyone keeps their own place">Listeners</button>
-      <button type="button" class="quiet theme" id="settings-btn" title="GPU servers for cloned voices">Settings</button>
-      <button type="button" class="quiet theme" id="theme">Light theme</button>
-    </div>
+    <p class="workers" id="workers" hidden><span class="dot" aria-hidden="true"></span><span id="workers-text"></span></p>
+    <nav class="nav" aria-label="Main">
+      <a class="nav-btn create-voice" id="create-voice" href="/createvoice/" hidden
+         title="Train a new voice from a narrator’s recordings">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 7v2M5 4v8M8 2v12M11 5v6M14 7v2"/></svg>
+        <span class="nav-label">Custom voices</span>
+      </a>
+      <button type="button" class="nav-btn" id="who" title="Who reads along: everyone keeps their own place">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="6" cy="5.5" r="2.5"/><path d="M1.5 13.5c0-2.5 2-4 4.5-4s4.5 1.5 4.5 4M10.6 3.3a2.5 2.5 0 010 4.4M12.2 9.8c1.6.5 2.8 1.8 2.8 3.7"/></svg>
+        <span class="nav-label">Listeners</span>
+      </button>
+      <button type="button" class="nav-btn" id="settings-btn" title="Appearance, installing the app, and GPU servers">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4.5h6M11.5 4.5H14M2 11.5h2.5M8 11.5h6"/><circle cx="9.7" cy="4.5" r="1.6"/><circle cx="6.2" cy="11.5" r="1.6"/></svg>
+        <span class="nav-label">Settings</span>
+      </button>
+      <button type="button" class="nav-btn" id="theme" title="Switch between the dark and light theme">
+        <svg class="i-sun" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="2.8"/><path d="M8 1.5v1.6M8 12.9v1.6M1.5 8h1.6M12.9 8h1.6M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M3.4 12.6l1.1-1.1M11.5 4.5l1.1-1.1"/></svg>
+        <svg class="i-moon" viewBox="0 0 16 16" aria-hidden="true"><path d="M13.2 9.6A5.6 5.6 0 016.4 2.8a5.6 5.6 0 106.8 6.8z"/></svg>
+        <span class="nav-label" id="theme-label">Light</span>
+      </button>
+    </nav>
   </header>
 
   <main>
