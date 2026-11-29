@@ -290,6 +290,11 @@ def rename_version(book_id: str, version_id: str, name: str | None) -> None:
     conn().execute("UPDATE versions SET name = ? WHERE book_id = ? AND id = ?", (name, book_id, version_id))
 
 
+def update_version_file(book_id: str, version_id: str, path: str) -> None:
+    """Correct a kept-copy path after its data directory has moved."""
+    conn().execute("UPDATE versions SET file = ? WHERE book_id = ? AND id = ?", (path, book_id, version_id))
+
+
 def delete_version(book_id: str, version_id: str) -> None:
     conn().execute("DELETE FROM versions WHERE book_id = ? AND id = ?", (book_id, version_id))
 

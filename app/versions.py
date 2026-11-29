@@ -105,6 +105,24 @@ def keep_all() -> None:
                 log.exception("Couldn’t keep the current copy of %s", book["id"])
 
 
+def repair_paths() -> None:
+    """Relink copied version records when Forge's data directory was moved.
+
+    Version files have a stable local location based on their book and version
+    IDs. A migration can copy that directory while retaining database paths
+    from its former installation. Only repair a missing path when that exact
+    local version file exists; never replace an existing configured path.
+    """
+    for book_id, rows in db.all_versions().items():
+        for v in rows:
+            old = Path(v["file"])
+            local = folder(book_id, v["id"]) / f"audio{old.suffix}"
+            if old.is_file() or not local.is_file():
+                continue
+            db.update_version_file(book_id, v["id"], str(local))
+            log.info("Relinked kept copy %s for %s after data move", v["id"], book_id)
+
+
 def usable(book_id: str, vid: str) -> dict | None:
     v = db.get_version(book_id, vid)
     return v if v and not v["outdated"] and Path(v["file"]).exists() else None
@@ -179,5 +197,9 @@ def public(book: dict, rows: list[dict]) -> list[dict]:
                     "name": v["name"], "label": label(v), "voice_label": label({**v, "name": None}),
                     "duration": v["duration"],
                     "outdated": bool(v["outdated"]), "current": v["id"] == current, "created": v["created"],
-                    "size": path.stat().st_size if path.exists() else None})
+                    # A database record can outlive its file, for example after
+                    # moving Forge's data directory. It must not be presented as
+                    # a copy that can be switched to until the audio is present.
+                    "available": path.is_file(),
+                    "size": path.stat().st_size if path.is_file() else None})
     return out

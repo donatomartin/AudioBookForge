@@ -86,10 +86,14 @@ function fillVoiceSelect(select, withPrompt = false) {
   select.append(...groups.values());
 }
 
-// Copies of a book that can be switched to: made at its speed, from today's text.
+// Copies of a book that can be switched to: made at its speed, from today's text,
+// and still present on disk. Old database records can remain after moving data.
 const hasMoods = (voiceId) => (S.cfg.voices.find((v) => v.id === voiceId)?.moods || []).length > 0;
 
-const madeCopies = (b) => (b.versions || []).filter((v) => !v.outdated && v.speed === (b.speed || 1));
+// During a rolling update an older server may not send `available` yet. Its
+// existing `size` field has the same information for this purpose.
+const versionAvailable = (v) => v.available ?? (v.size !== null && v.size !== undefined);
+const madeCopies = (b) => (b.versions || []).filter((v) => versionAvailable(v) && !v.outdated && v.speed === (b.speed || 1));
 
 // The light next to a voice's name: whether this book is made in it, being
 // voiced in it, or failed in it. Picking a voice it's made in switches at once.
@@ -617,14 +621,16 @@ function renderVersions(b) {
     const facts = [
       v.current ? "Current" : null,
       v.outdated ? "Made before the text changed" : null,
+      !versionAvailable(v) ? "Audio file unavailable" : null,
       v.name ? v.voice_label : null,
       duration(v.duration),
       v.size ? `${Math.max(1, Math.round(v.size / 1e6))} MB` : null,
       `made ${new Date(v.created * 1000).toLocaleDateString(undefined, { month: "short", day: "numeric" })}`,
     ].filter(Boolean).join(" · ");
-    const use = el("button", { type: "button", class: "quiet", textContent: "Use", hidden: v.current || v.outdated,
-                               title: "Switch the book to this copy. Nothing is voiced again." });
-    const download = el("a", { class: "quiet", textContent: "Download", href: `/api/books/${b.id}/file?v=${v.id}` });
+    const use = el("button", { type: "button", class: "quiet", textContent: "Use", hidden: v.current || v.outdated || !versionAvailable(v),
+                                title: "Switch the book to this copy. Nothing is voiced again." });
+    const download = el("a", { class: "quiet", textContent: "Download", hidden: !versionAvailable(v),
+                                 href: `/api/books/${b.id}/file?v=${v.id}` });
     const remove = el("button", { type: "button", class: "quiet danger", textContent: "Remove" });
     list.append(el("li", { class: (v.current ? "current" : "") + (v.outdated ? " outdated" : "") },
       el("div", {}, name, el("p", { class: "v-facts", textContent: facts })),

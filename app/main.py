@@ -39,6 +39,8 @@ async def lifespan(_: FastAPI):
     config.BOOKS_DIR.mkdir(parents=True, exist_ok=True)
     for book in db.books_by_status("parsing"):
         parse_pool.submit(parse_book, book["id"])
+    # Repair copied version paths before filing any legacy current copies.
+    parse_pool.submit(versions.repair_paths)
     parse_pool.submit(versions.keep_all)  # books finished before every voice was kept
     yield
 
