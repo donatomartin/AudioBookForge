@@ -118,11 +118,18 @@ def book_json(book: dict, chapters: list[dict] | None = None, progress: dict | N
     seconds = words / config.WORDS_PER_MINUTE * 60 / (book["speed"] or 1.0)
     if book["kind"] == "audio":  # an audiobook added for Read along: its real length
         seconds = sum(c["duration"] or 0 for c in chapters)
+    public_versions = versions.public(book, kept)  # every voice it's been made in
+    message = book["message"]
+    if message and message.startswith("Now in ") and book["status"] == "done":
+        # Said when the copy was switched to; voices get renamed, so say it with today's name.
+        current = next((v for v in public_versions if v.get("current")), None)
+        if current:
+            message = f"Now in {current['label']}"
     return {
         "id": book["id"], "filename": book["filename"], "status": book["status"], "kind": book["kind"],
         "meta": book["meta"], "voice": book["voice"], "mood": book["mood"], "speed": book["speed"],
         "fmt": book["fmt"], "qa": bool(book["qa"]), "progress": book["progress"], "rtf": book["rtf"],
-        "message": book["message"], "has_cover": bool(book["has_cover"]),
+        "message": message, "has_cover": bool(book["has_cover"]),
         "output_name": Path(book["output"]).name if book["output"] else None,
         "in_library": bool(book["output"]) and not Path(book["output"]).is_relative_to(config.BOOKS_DIR),
         # The map stays usable while a new voice is being made: the old audio plays until it's replaced.
@@ -130,7 +137,7 @@ def book_json(book: dict, chapters: list[dict] | None = None, progress: dict | N
         "read_url": publish.read_url(book),  # on the server once published there
         "origin": _host(book["origin"]) if book["origin"] else None,  # voiced on another Forge
         "changed": pending is not None, "pending": pending, "voicing_elsewhere": voicing_elsewhere(book),
-        "versions": versions.public(book, kept),  # every voice it's been made in
+        "versions": public_versions,
         "listened": (progress or {}).get("position") if progress is not None else None,
         "updated": book["updated"], "est_seconds": round(seconds),
         "chapters": [
