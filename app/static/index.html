@@ -97,20 +97,17 @@
         <div class="field">
           <label class="lbl-voice">Voice</label>
           <div class="voice-pick">
-            <select class="voice"></select>
+            <button type="button" class="voice-btn" aria-haspopup="dialog"
+                    title="Hear the voices and pick one. The light shows whether this book is made in it.">
+              <span class="light" data-state="idle" role="img"></span>
+              <span class="voice-name"></span>
+              <svg class="chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>
+            </button>
             <button type="button" class="icon play" aria-label="Play a 15-second sample of this book in this voice">
               <svg class="i-play" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5v11l9-5.5z"/></svg>
               <svg class="i-stop" viewBox="0 0 16 16" aria-hidden="true"><rect x="3.5" y="3.5" width="9" height="9" rx="1"/></svg>
             </button>
-            <button type="button" class="icon compare" aria-label="Compare every voice"
-                    title="Compare voices: the same 10-second passage in each">
-              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4h2m-2 4h2m-2 4h2M6 4h8M6 8h8m-8 4h8"/></svg>
-            </button>
           </div>
-        </div>
-        <div class="field mood-field" hidden>
-          <label class="lbl-mood">Mood</label>
-          <select class="mood"></select>
         </div>
         <p class="kind-note"><strong>Audiobook</strong> Its own narration. Whisper writes down the text for Read along.</p>
       </div>
@@ -220,13 +217,19 @@
 
   <dialog id="compare" class="sheet" aria-labelledby="c-heading">
     <div class="sheet-head">
-      <h2 id="c-heading">Compare voices</h2>
+      <h2 id="c-heading">Choose a voice</h2>
       <button type="button" class="icon close" data-close aria-label="Close">
         <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 3.5l9 9m0-9l-9 9"/></svg>
       </button>
     </div>
     <div class="sheet-body">
       <p class="hint" id="c-status" aria-live="polite"></p>
+      <p class="light-key" aria-hidden="true">
+        <span><i class="light" data-state="ready"></i>Made in this voice</span>
+        <span><i class="light" data-state="working"></i>Being voiced</span>
+        <span><i class="light" data-state="failed"></i>Failed</span>
+        <span><i class="light" data-state="idle"></i>Not made yet</span>
+      </p>
       <ol id="c-voices" class="voice-list"></ol>
       <p class="make-voice" hidden><a href="/createvoice/">Make your own voice…</a></p>
     </div>

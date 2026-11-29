@@ -86,35 +86,30 @@ function fillVoiceSelect(select, withPrompt = false) {
   select.append(...groups.values());
 }
 
-// Shows the mood dropdown only for voices that have moods, filled with that voice's moods.
-function syncMoodSelect(row, voiceId, mood) {
-  const field = $(".mood-field", row);
-  const select = $(".mood", row);
-  const moods = S.cfg.voices.find((v) => v.id === voiceId)?.moods || [];
-  field.hidden = moods.length === 0;
-  if (select.dataset.voice !== voiceId) {
-    select.dataset.voice = voiceId;
-    select.replaceChildren(...moods.map((m) => el("option", { value: m.id, textContent: m.label, dataset: { label: m.label } })));
-  }
-  if (moods.length && document.activeElement !== select) select.value = mood || moods[0].id;
-}
-
 // Copies of a book that can be switched to: made at its speed, from today's text.
+const hasMoods = (voiceId) => (S.cfg.voices.find((v) => v.id === voiceId)?.moods || []).length > 0;
+
 const madeCopies = (b) => (b.versions || []).filter((v) => !v.outdated && v.speed === (b.speed || 1));
 
-// "✓" marks the voices (and moods) a book has already been made in: picking
-// one switches to that copy at once, without voicing anything.
-function markMade(row, b) {
-  const made = madeCopies(b);
-  for (const o of $(".voice", row).options) {
-    if (!o.dataset.label) continue;
-    o.textContent = made.some((v) => v.voice === o.value) ? `${o.dataset.label} ✓` : o.dataset.label;
-  }
-  const voiceId = $(".voice", row).value;
-  for (const o of $(".mood", row).options) {
-    o.textContent = made.some((v) => v.voice === voiceId && v.mood === o.value) ? `${o.dataset.label} ✓` : o.dataset.label;
-  }
+// The light next to a voice's name: whether this book is made in it, being
+// voiced in it, or failed in it. Picking a voice it's made in switches at once.
+const LIGHT_TITLES = {
+  ready: "Made in this voice",
+  working: "Being voiced in this voice now",
+  failed: "Voicing in this voice failed",
+  idle: "Not made in this voice yet",
+};
+
+function voiceState(b, voiceId, mood) {
+  const current = b.voice === voiceId && (b.mood || null) === (mood || null);
+  if (current && (BUSY.has(b.status) || b.status === "queued")) return "working";
+  if (current && b.status === "failed") return "failed";
+  if (current && b.pending === "voice") return "idle";  // chosen, but the file is still in the old voice
+  const made = madeCopies(b).some((v) => v.voice === voiceId && (v.mood || null) === (mood || null));
+  return made ? "ready" : "idle";
 }
+
+const light = (state) => el("span", { class: "light", dataset: { state }, role: "img", title: LIGHT_TITLES[state], "aria-label": LIGHT_TITLES[state] });
 
 // After picking a voice: say so when the book switched to a copy it already had.
 function noteSwitch(before, after) {
@@ -139,33 +134,18 @@ function fillFormatSelect(select, withPrompt = false) {
 function createRow(book) {
   const row = $("#row-tpl").content.firstElementChild.cloneNode(true);
   row.dataset.id = book.id;
-  const voice = $(".voice", row);
-  const mood = $(".mood", row);
-  voice.id = `voice-${book.id}`;
-  mood.id = `mood-${book.id}`;
-  $(".lbl-voice", row).htmlFor = voice.id;
-  $(".lbl-mood", row).htmlFor = mood.id;
-  fillVoiceSelect(voice);
-
-  voice.title = "✓ means this book is already made in that voice: picking it switches over at once.";
-  const pick = async (json) => {
-    const before = S.books.get(book.id);
-    try { noteSwitch(before, await api(`/api/books/${book.id}`, { method: "PATCH", json })); } catch (err) { fail(err); }
-  };
-  voice.addEventListener("change", () => {
-    syncMoodSelect(row, voice.value, mood.value);
-    pick({ voice: voice.value });
-  });
-  mood.addEventListener("change", () => pick({ mood: mood.value }));
+  const pickBtn = $(".voice-btn", row);
+  pickBtn.id = `voice-${book.id}`;
+  $(".lbl-voice", row).htmlFor = pickBtn.id;
+  // The voices list, with a sample of each, is the picker.
+  pickBtn.addEventListener("click", () => openCompare(book.id));
   $(".play", row).addEventListener("click", (e) => {
     const b = S.books.get(book.id);
-    const moodValue = $(".mood-field", row).hidden ? null : mood.value;
-    playSample(e.currentTarget, sampleUrl(b, voice.value, moodValue, b?.speed || 1));
+    playSample(e.currentTarget, sampleUrl(b, b.voice, hasMoods(b.voice) ? b.mood : null, b?.speed || 1));
   });
   $(".act", row).addEventListener("click", () => primaryAction(book.id));
   $(".redo", row).addEventListener("click", () => redoMisread(book.id));
   $(".send", row).addEventListener("click", (e) => sendToServer(book.id, e.currentTarget));
-  $(".compare", row).addEventListener("click", () => openCompare(book.id));
   $(".details", row).addEventListener("click", () => openDetails(book.id));
   $(".remove", row).addEventListener("click", () => removeBook(book.id));
   $(".meter", row).addEventListener("click", () => openDetails(book.id));
@@ -298,11 +278,16 @@ function updateRow(row, b) {
 
   renderMeter($(".meter", row), b);
 
-  const voice = $(".voice", row);
-  if (document.activeElement !== voice && voice.value !== b.voice) voice.value = b.voice;
-  if (document.activeElement !== voice) syncMoodSelect(row, b.voice, b.mood);
-  markMade(row, b);
-  voice.disabled = $(".mood", row).disabled = busy;
+  const voice = S.cfg.voices.find((v) => v.id === b.voice);
+  const mood = voice?.moods.find((m) => m.id === b.mood);
+  const name = voice ? voice.label + (mood ? `: ${mood.label}` : "") : (b.voice || "No voice");
+  const state = voiceState(b, b.voice, mood ? b.mood : null);
+  const lamp = $(".light", row);
+  lamp.dataset.state = state;
+  lamp.title = LIGHT_TITLES[state];
+  lamp.setAttribute("aria-label", LIGHT_TITLES[state]);
+  if ($(".voice-name", row).textContent !== name) $(".voice-name", row).textContent = name;
+  $(".voice-btn", row).disabled = busy;
 
   const act = $(".act", row);
   const rebuild = needsRebuild(b);
@@ -889,7 +874,7 @@ async function openCompare(id) {
   if (!b) return;
   const token = ++S.compareToken;
   S.compareId = id;
-  $("#c-heading").textContent = `Compare voices: ${b.meta.title || b.filename}`;
+  $("#c-heading").textContent = `Voice for ${b.meta.title || b.filename}`;
   const list = $("#c-voices");
   const entries = compareEntries();
   list.replaceChildren(...entries.map((e) => {
@@ -898,6 +883,7 @@ async function openCompare(id) {
       "aria-label": `Play ${e.voice.label}${e.mood ? `, ${e.mood.label}` : ""}` },
       ...[".i-play", ".i-stop"].map((icon) => $(`#row-tpl`).content.querySelector(`.play ${icon}`).cloneNode(true)));
     const meta = el("p", { class: "v-meta", textContent: "Getting its sample" });
+    const state = voiceState(b, e.voice.id, e.mood?.id || null);
     const made = madeCopies(b).some((v) => v.voice === e.voice.id && (v.mood || null) === (e.mood?.id || null));
     const use = el("button", { type: "button", class: "quiet", textContent: made ? "Switch to it" : "Use this voice",
                                title: made ? "Already made in this voice: switches at once" : "" });
@@ -909,7 +895,7 @@ async function openCompare(id) {
       moreMenu(more, () => [voiceExport(e.voice)]);
     }
     const li = el("li", {}, play,
-      el("div", {}, el("p", { class: "v-name", textContent: e.voice.label + (e.mood ? `: ${e.mood.label}` : "") + (made ? " ✓" : "") }), meta),
+      el("div", {}, el("p", { class: "v-name" }, light(state), el("span", { textContent: e.voice.label + (e.mood ? `: ${e.mood.label}` : "") })), meta),
       acts);
     li.classList.toggle("current", e.voice.id === b.voice && (!e.mood || e.mood.id === b.mood));
     play.addEventListener("click", () => playSample(play, url));

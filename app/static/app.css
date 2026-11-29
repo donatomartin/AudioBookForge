@@ -299,6 +299,56 @@ textarea { resize: vertical; line-height: 1.55; }
 
 .controls { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
 .voice-pick { display: flex; gap: 6px; }
+/* The voice picker: it looks like a field, and opens the list of voices with their samples. */
+.voice-btn {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 38px;
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s);
+  background: var(--panel);
+  text-align: left;
+}
+.voice-btn:hover:not(:disabled) { border-color: var(--mute); }
+.voice-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.voice-btn .chev { width: 14px; height: 14px; flex: none; fill: none; stroke: var(--mute); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+
+/* A status light: green made, amber being voiced, red failed, hollow not made yet. */
+.light {
+  display: inline-block;
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 1.5px solid var(--mute);
+  background: transparent;
+  box-sizing: border-box;
+}
+.light[data-state="ready"] {
+  border-color: var(--done);
+  background: var(--done);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--done) 22%, transparent), 0 0 9px color-mix(in srgb, var(--done) 65%, transparent);
+}
+.light[data-state="working"] {
+  border-color: var(--signal);
+  background: var(--signal);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--signal) 22%, transparent), 0 0 9px color-mix(in srgb, var(--signal) 65%, transparent);
+  animation: light-pulse 1.4s ease-in-out infinite;
+}
+.light[data-state="failed"] {
+  border-color: var(--fault);
+  background: var(--fault);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--fault) 22%, transparent), 0 0 9px color-mix(in srgb, var(--fault) 65%, transparent);
+}
+@keyframes light-pulse { 50% { opacity: 0.4; } }
+@media (prefers-reduced-motion: reduce) { .light[data-state="working"] { animation: none; } }
+.light-key { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0 0 12px; color: var(--mute); font-size: 12.5px; }
+.light-key span { display: inline-flex; align-items: center; gap: 7px; }
+.voice-list .v-name { display: flex; align-items: center; gap: 9px; }
 .play .i-stop { display: none; }
 .play.on { border-color: var(--signal); color: var(--signal); }
 .play.on .i-play { display: none; }
