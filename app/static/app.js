@@ -648,7 +648,7 @@ function renderVersions(b) {
       } catch (err) { use.disabled = false; fail(err); }
     });
     remove.addEventListener("click", async () => {
-      const others = b.versions.filter((x) => x.id !== v.id && !x.outdated).length;
+      const others = b.versions.filter((x) => x.id !== v.id && versionAvailable(x) && !x.outdated).length;
       const note = !v.current ? ""
         : others ? " It’s the copy in use, so another voice it was made in takes over."
         : " It’s the only copy, so the book goes back to ready to voice.";
@@ -1278,7 +1278,12 @@ const GPU_FROM = { env: "from .env (CLONE_URL)", local: "this machine’s own ca
 function gpuRow(s, n, count) {
   const li = el("li", {});
   const st = gpuStatus(s);
-  const head = el("p", { class: "w-name", textContent: `${s.name || s.url}${n === 0 && count > 1 ? " (tried first)" : ""}` });
+  const lamp = el("span", { class: "light", dataset: { state: st.bad ? (s.health.ok ? "idle" : "failed") : "ready" },
+    role: "img", title: st.text, "aria-label": st.text });
+  const head = el("div", { class: "g-name-row" },
+    lamp,
+    el("p", { class: "w-name", textContent: s.name || s.url }),
+    n === 0 && count > 1 ? el("span", { class: "g-pill", textContent: "Tried first" }) : null);
   const where = el("p", { class: "g-status", textContent: [s.url, GPU_FROM[s.source], s.has_token ? null : "no token"].filter(Boolean).join(" · ") });
   const status = el("p", { class: `g-status${st.bad ? " bad" : ""}`, textContent: st.text });
   const test = el("button", { type: "button", class: "quiet", textContent: "Test" });
@@ -1421,7 +1426,35 @@ function resetGpuForm() {
   $("#g-result").textContent = "";
 }
 
+// The settings sections are one scroll; the rail jumps to one and marks where you are.
+function wireSettingsNav() {
+  const body = $("#settings .sheet-body");
+  const buttons = [...document.querySelectorAll(".settings-nav [data-section]")];
+  const sections = buttons.map((b) => document.getElementById(b.dataset.section));
+  const setActive = (id) => {
+    for (const b of buttons) b.setAttribute("aria-current", String(b.dataset.section === id));
+  };
+  const pick = () => {
+    const top = body.getBoundingClientRect().top + 24;
+    let id = sections[0].id;
+    for (const s of sections) if (s.getBoundingClientRect().top <= top) id = s.id;
+    if (body.scrollHeight > body.clientHeight + 2 && body.scrollTop + body.clientHeight >= body.scrollHeight - 2) {
+      id = sections[sections.length - 1].id;  // at the end, the last section is the one in view
+    }
+    setActive(id);
+  };
+  for (const b of buttons) b.addEventListener("click", () => {
+    const s = document.getElementById(b.dataset.section);
+    const top = Math.max(0, s.getBoundingClientRect().top - body.getBoundingClientRect().top + body.scrollTop - 12);
+    body.scrollTo({ top, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    setActive(s.id);
+  });
+  body.addEventListener("scroll", pick, { passive: true });
+  return () => { body.scrollTop = 0; setActive(sections[0].id); };
+}
+
 function wireSettings() {
+  const resetSettingsNav = wireSettingsNav();
   for (const btn of document.querySelectorAll("#g-howto [data-copy]")) {
     btn.addEventListener("click", async () => {
       try {
@@ -1434,6 +1467,7 @@ function wireSettings() {
     resetGpuForm();
     $("#g-list").replaceChildren(el("li", {}, el("p", { class: "g-status", textContent: "Checking the servers…" })));
     $("#settings").showModal();
+    resetSettingsNav();
     await gpuCall("/api/gpu-servers");
   });
   $("#g-test").addEventListener("click", () => {

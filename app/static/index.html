@@ -54,7 +54,7 @@
         <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="6" cy="5.5" r="2.5"/><path d="M1.5 13.5c0-2.5 2-4 4.5-4s4.5 1.5 4.5 4M10.6 3.3a2.5 2.5 0 010 4.4M12.2 9.8c1.6.5 2.8 1.8 2.8 3.7"/></svg>
         <span class="nav-label">Listeners</span>
       </button>
-      <button type="button" class="nav-btn" id="settings-btn" title="Appearance, installing the app, and GPU servers">
+      <button type="button" class="nav-btn" id="settings-btn" title="Appearance, audiobooks, installing the app, and GPU servers">
         <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4.5h6M11.5 4.5H14M2 11.5h2.5M8 11.5h6"/><circle cx="9.7" cy="4.5" r="1.6"/><circle cx="6.2" cy="11.5" r="1.6"/></svg>
         <span class="nav-label">Settings</span>
       </button>
@@ -278,70 +278,131 @@
     </div>
   </dialog>
 
-  <dialog id="settings" class="sheet" aria-labelledby="s-heading">
+  <dialog id="settings" class="sheet" aria-labelledby="s-heading" aria-describedby="s-desc">
     <div class="sheet-head">
-      <h2 id="s-heading">Settings</h2>
+      <div class="sheet-title">
+        <h2 id="s-heading">Settings</h2>
+        <p id="s-desc">Appearance, audiobooks, installing, and GPU servers.</p>
+      </div>
       <button type="button" class="icon close" data-close aria-label="Close">
         <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 3.5l9 9m0-9l-9 9"/></svg>
       </button>
     </div>
     <div class="sheet-body">
-      <h3 class="s-sub">Appearance</h3>
-      <div id="appearance" class="appearance"></div>
-      <h3 class="s-sub s-gap">Audiobooks</h3>
-      <div class="field">
-        <label for="s-fmt">Format of every audiobook</label>
-        <select id="s-fmt"></select>
-      </div>
-      <p class="hint s-note">Changing the format applies to all your books. Every audiobook already built then has to be
-        rebuilt to match; its files stay as they are until you press Rebuild.</p>
-      <div class="field s-next">
-        <label for="all-voice">Voice for all books</label>
-        <select id="all-voice"></select>
-      </div>
-      <div class="s-actions">
-        <button type="button" class="quiet" id="clear-done">Clear finished</button>
-        <button type="button" class="primary" id="start-all">Start all ready</button>
-      </div>
-      <h3 class="s-sub s-gap">Install as an app</h3>
-      <div id="pwa-install" class="pwa-install"></div>
-      <h3 class="s-sub s-gap">GPU servers</h3>
-      <p class="hint">Machines running the clone server (<code>clone/</code>) speak cloned voices. Each job goes to the
-        first server here that's answering, so one can stand in when another is off.</p>
-      <ol id="g-list" class="w-list g-list"></ol>
-      <p class="hint" id="g-where"></p>
-      <details class="g-howto" id="g-howto">
-        <summary>How to set up a GPU server</summary>
-        <p>Any PC with a graphics card of 8 GB or more can be one. Run one
-          line on it. It downloads what it needs, starts the server, and ends by showing the <b>address</b> and
-          <b>token</b>: paste them into <b>Add a GPU server</b> below. Running it again updates the server and keeps its token.</p>
-        <h4>Windows, natively (NVIDIA or AMD Radeon)</h4>
-        <p>No WSL or Docker; it starts by itself when Windows does. In PowerShell as administrator:</p>
-        <div class="g-cmd"><pre><code data-cmd>irm https://raw.githubusercontent.com/kmmarin/AudioBookForge/main/deploy/gpu-server.ps1 | iex</code></pre><button type="button" class="quiet small" data-copy>Copy</button></div>
-        <h4>Windows with WSL and Docker (NVIDIA)</h4>
-        <p>The same in WSL 2. It installs WSL if it's missing, and opens the port to other machines. In PowerShell as administrator:</p>
-        <div class="g-cmd"><pre><code data-cmd>&amp; ([scriptblock]::Create((irm https://raw.githubusercontent.com/kmmarin/AudioBookForge/main/deploy/gpu-server.ps1))) -Mode wsl</code></pre><button type="button" class="quiet small" data-copy>Copy</button></div>
-        <h4>Linux with Docker (NVIDIA)</h4>
-        <p>It installs Docker and NVIDIA's container toolkit if they're missing:</p>
-        <div class="g-cmd"><pre><code data-cmd>curl -fsSL https://raw.githubusercontent.com/kmmarin/AudioBookForge/main/deploy/gpu-server.sh | sudo bash</code></pre><button type="button" class="quiet small" data-copy>Copy</button></div>
-        <h4>On this machine, beside Forge</h4>
-        <p>With an NVIDIA card of 12 GB or more, Forge's installer runs it here by itself (<code>CLONE_LOCAL=auto</code>),
-          and it's listed above.</p>
-        <p class="hint">The first cloned voice it speaks downloads the voice model, about 4.5 GB.</p>
-      </details>
-      <form id="g-form" class="g-form">
-        <h3 class="s-sub" id="g-form-title">Add a GPU server</h3>
-        <div class="g-fields">
-          <div class="field"><label for="g-name">Name</label><input id="g-name" maxlength="60" placeholder="gaming-pc" autocomplete="off"></div>
-          <div class="field"><label for="g-url">Address</label><input id="g-url" placeholder="http://192.168.1.30:8100" autocomplete="off"></div>
-          <div class="field"><label for="g-token">Token</label><input id="g-token" type="password" autocomplete="new-password" placeholder="Its CLONE_TOKEN"></div>
+      <div class="settings-layout">
+        <nav class="settings-nav" aria-label="Settings sections">
+          <button type="button" data-section="s-appearance" aria-current="true">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="2.8"/><path d="M8 1.5v1.6M8 12.9v1.6M1.5 8h1.6M12.9 8h1.6M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M3.4 12.6l1.1-1.1M11.5 4.5l1.1-1.1"/></svg>
+            <span>Appearance</span>
+          </button>
+          <button type="button" data-section="s-books">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 3.5h3.7a2 2 0 012 2v7a2 2 0 00-2-1.6H2.5zM13.5 3.5H9.8a2 2 0 00-2 2v7a2 2 0 012-1.6h3.7z"/></svg>
+            <span>Audiobooks</span>
+          </button>
+          <button type="button" data-section="s-install">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5v7M5 7l3 3 3-3M3 13.5h10"/></svg>
+            <span>Install as an app</span>
+          </button>
+          <button type="button" data-section="s-gpu">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2.5" y="2.5" width="11" height="4.5" rx="1"/><rect x="2.5" y="9" width="11" height="4.5" rx="1"/><path d="M5 4.75h.01M5 11.25h.01"/></svg>
+            <span>GPU servers</span>
+          </button>
+        </nav>
+
+        <div class="settings-sections">
+          <section id="s-appearance" class="s-section" aria-labelledby="s-appearance-title">
+            <header class="s-section-head">
+              <span class="s-icon" aria-hidden="true"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="2.8"/><path d="M8 1.5v1.6M8 12.9v1.6M1.5 8h1.6M12.9 8h1.6M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M3.4 12.6l1.1-1.1M11.5 4.5l1.1-1.1"/></svg></span>
+              <div>
+                <h3 class="s-title" id="s-appearance-title">Appearance</h3>
+                <p class="s-desc">Theme, palette and accent colour for Forge on this device.</p>
+              </div>
+            </header>
+            <div id="appearance" class="appearance"></div>
+          </section>
+
+          <section id="s-books" class="s-section" aria-labelledby="s-books-title">
+            <header class="s-section-head">
+              <span class="s-icon" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M2.5 3.5h3.7a2 2 0 012 2v7a2 2 0 00-2-1.6H2.5zM13.5 3.5H9.8a2 2 0 00-2 2v7a2 2 0 012-1.6h3.7z"/></svg></span>
+              <div>
+                <h3 class="s-title" id="s-books-title">Audiobooks</h3>
+                <p class="s-desc">Defaults for every book, and actions across the whole library.</p>
+              </div>
+            </header>
+            <div class="s-grid">
+              <div class="field">
+                <label for="s-fmt">Format of every audiobook</label>
+                <select id="s-fmt"></select>
+                <p class="field-note">Changing it applies to every book. Finished audiobooks have to be rebuilt to match; their files stay as they are until you press Rebuild.</p>
+              </div>
+              <div class="field">
+                <label for="all-voice">Voice for all books</label>
+                <select id="all-voice"></select>
+                <p class="field-note">Sets the voice of every book that isn't being voiced. Finished books are marked to rebuild.</p>
+              </div>
+            </div>
+            <div class="s-actions">
+              <button type="button" class="quiet" id="clear-done">Clear finished</button>
+              <button type="button" class="primary" id="start-all">Start all ready</button>
+            </div>
+          </section>
+
+          <section id="s-install" class="s-section" aria-labelledby="s-install-title">
+            <header class="s-section-head">
+              <span class="s-icon" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M8 2.5v7M5 7l3 3 3-3M3 13.5h10"/></svg></span>
+              <div>
+                <h3 class="s-title" id="s-install-title">Install as an app</h3>
+                <p class="s-desc">Keep Forge on the home screen and open it in its own window.</p>
+              </div>
+            </header>
+            <div id="pwa-install" class="pwa-install"></div>
+          </section>
+
+          <section id="s-gpu" class="s-section" aria-labelledby="s-gpu-title">
+            <header class="s-section-head">
+              <span class="s-icon" aria-hidden="true"><svg viewBox="0 0 16 16"><rect x="2.5" y="2.5" width="11" height="4.5" rx="1"/><rect x="2.5" y="9" width="11" height="4.5" rx="1"/><path d="M5 4.75h.01M5 11.25h.01"/></svg></span>
+              <div>
+                <h3 class="s-title" id="s-gpu-title">GPU servers</h3>
+                <p class="s-desc">Machines running the clone server (<code>clone/</code>) speak cloned voices. Each job goes to the first server here that's answering, so one can stand in when another is off.</p>
+              </div>
+            </header>
+            <ol id="g-list" class="w-list g-list"></ol>
+            <p class="hint g-where" id="g-where"></p>
+            <details class="g-howto" id="g-howto">
+              <summary>How to set up a GPU server</summary>
+              <p>Any PC with a graphics card of 8 GB or more can be one. Run one
+                line on it. It downloads what it needs, starts the server, and ends by showing the <b>address</b> and
+                <b>token</b>: paste them into <b>Add a GPU server</b> below. Running it again updates the server and keeps its token.</p>
+              <h4>Windows, natively (NVIDIA or AMD Radeon)</h4>
+              <p>No WSL or Docker; it starts by itself when Windows does. In PowerShell as administrator:</p>
+              <div class="g-cmd"><pre><code data-cmd>irm https://raw.githubusercontent.com/kmmarin/AudioBookForge/main/deploy/gpu-server.ps1 | iex</code></pre><button type="button" class="quiet small" data-copy>Copy</button></div>
+              <h4>Windows with WSL and Docker (NVIDIA)</h4>
+              <p>The same in WSL 2. It installs WSL if it's missing, and opens the port to other machines. In PowerShell as administrator:</p>
+              <div class="g-cmd"><pre><code data-cmd>&amp; ([scriptblock]::Create((irm https://raw.githubusercontent.com/kmmarin/AudioBookForge/main/deploy/gpu-server.ps1))) -Mode wsl</code></pre><button type="button" class="quiet small" data-copy>Copy</button></div>
+              <h4>Linux with Docker (NVIDIA)</h4>
+              <p>It installs Docker and NVIDIA's container toolkit if they're missing:</p>
+              <div class="g-cmd"><pre><code data-cmd>curl -fsSL https://raw.githubusercontent.com/kmmarin/AudioBookForge/main/deploy/gpu-server.sh | sudo bash</code></pre><button type="button" class="quiet small" data-copy>Copy</button></div>
+              <h4>On this machine, beside Forge</h4>
+              <p>With an NVIDIA card of 12 GB or more, Forge's installer runs it here by itself (<code>CLONE_LOCAL=auto</code>),
+                and it's listed above.</p>
+              <p class="hint">The first cloned voice it speaks downloads the voice model, about 4.5 GB.</p>
+            </details>
+            <form id="g-form" class="g-form">
+              <h3 class="s-sub" id="g-form-title">Add a GPU server</h3>
+              <div class="g-fields">
+                <div class="field"><label for="g-name">Name</label><input id="g-name" maxlength="60" placeholder="gaming-pc" autocomplete="off"></div>
+                <div class="field"><label for="g-url">Address</label><input id="g-url" placeholder="http://192.168.1.30:8100" autocomplete="off"></div>
+                <div class="field"><label for="g-token">Token</label><input id="g-token" type="password" autocomplete="new-password" placeholder="Its CLONE_TOKEN"></div>
+              </div>
+              <div class="g-actions">
+                <p class="hint g-result" id="g-result" role="status"></p>
+                <button type="button" class="quiet" id="g-test">Test</button>
+                <button type="submit" class="primary" id="g-save">Add</button>
+              </div>
+            </form>
+          </section>
         </div>
-        <div class="g-actions">
-          <p class="hint g-result" id="g-result" role="status"></p>
-          <button type="button" class="quiet" id="g-test">Test</button>
-          <button type="submit" class="primary" id="g-save">Add</button>
-        </div>
-      </form>
+      </div>
     </div>
   </dialog>
 
