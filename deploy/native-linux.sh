@@ -60,6 +60,16 @@ mkdirs() {
 
 uv_python() { local venv="$1"; [[ -x "$venv/bin/python" ]] || die "missing $venv; run: $0 install"; printf '%s\n' "$venv/bin/python"; }
 
+# CUDA wheels keep cuBLAS, cuDNN and friends under site-packages instead of a
+# system CUDA installation. PyTorch locates those itself, whereas CTranslate2
+# (used by VoiceLab's Whisper) uses the dynamic loader and needs these paths.
+cuda_library_path() {
+  local venv="$1" site
+  site="$("$venv/bin/python" -c 'import site; print(site.getsitepackages()[0])')"
+  [[ -d "$site/nvidia" ]] || return 0
+  find "$site/nvidia" -mindepth 2 -maxdepth 2 -type d -name lib -print | paste -sd: -
+}
+
 install_forge() {
   note "Creating isolated Forge environment (PyTorch CUDA 12.6)…"
   [[ -x "$FORGE_VENV/bin/python" ]] || uv venv --python python3.11 "$FORGE_VENV"
@@ -156,9 +166,12 @@ up() {
     "$CLONE_VENV/bin/python" -m uvicorn server:app --app-dir "$ROOT/clone" --host 127.0.0.1 --port 8100
   if [[ "${VOICELAB:-true}" == "true" ]]; then
     [[ -x "$LAB_VENV/bin/python" ]] || die "VoiceLab environment missing; run: $0 install"
+    local lab_cuda_libs
+    lab_cuda_libs="$(cuda_library_path "$LAB_VENV")"
     start_bg voicelab env PYTHONPATH="$ROOT:$ROOT/voicelab" FORGE_CSS="$ROOT/app/static/app.css" LAB_DATA="$ROOT/voicelab-data" MODELS_DIR="$ROOT/models" HF_HOME="$ROOT/models/hf" \
       CLONE_URL=http://127.0.0.1:8100 CLONE_TOKEN="${CLONE_TOKEN:-}" TRAIN_DEVICE="${TRAIN_DEVICE:-cuda}" \
       LAB_WHISPER_DEVICE="${LAB_WHISPER_DEVICE:-cpu}" GPU_SHARE="${GPU_SHARE:-auto}" VOICE_LANGUAGE="${VOICE_LANGUAGE:-Spanish}" \
+      LD_LIBRARY_PATH="$lab_cuda_libs${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
       "$LAB_VENV/bin/python" -m uvicorn lab.main:app --app-dir "$ROOT/voicelab" --host 127.0.0.1 --port 8001
   fi
   # TLS_CERT and TLS_KEY serve Forge over HTTPS, which browsers need before they

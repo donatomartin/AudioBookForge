@@ -46,9 +46,21 @@ def whisper():
     return _whisper
 
 
-def transcribe(audio16: np.ndarray, language: str | None, on_progress=None) -> tuple[list[dict], object]:
-    """Words with times (seconds from the start of audio16) and Whisper's
-    confidence, plus the segment details each word came from."""
+def _is_cuda_load_error(exc: RuntimeError) -> bool:
+    """Whether CTranslate2 could not actually use the configured CUDA runtime.
+
+    Loading a CUDA Whisper model can succeed even when its first inference
+    cannot load cuBLAS/cuDNN. Treat that as an unavailable GPU, not a bad
+    recording: the CPU build is still fully capable of hearing it.
+    """
+    text = str(exc).lower()
+    return any(part in text for part in (
+        "libcublas", "libcudnn", "cuda driver version is insufficient", "cuda failed",
+    ))
+
+
+def _transcribe(audio16: np.ndarray, language: str | None, on_progress=None) -> tuple[list[dict], object]:
+    """One transcription attempt, kept separate so the CPU retry starts clean."""
     segments, info = whisper().transcribe(
         audio16, language=language, word_timestamps=True, vad_filter=True, beam_size=5,
         condition_on_previous_text=False, vad_parameters={"min_silence_duration_ms": 400})
@@ -62,6 +74,25 @@ def transcribe(audio16: np.ndarray, language: str | None, on_progress=None) -> t
         if on_progress:
             on_progress(seg.end)
     return words, info
+
+
+def transcribe(audio16: np.ndarray, language: str | None, on_progress=None) -> tuple[list[dict], object]:
+    """Words with times (seconds from the start of audio16) and Whisper's
+    confidence, plus the segment details each word came from."""
+    try:
+        return _transcribe(audio16, language, on_progress)
+    except RuntimeError as exc:
+        # Native installs may have PyTorch's CUDA runtime while CTranslate2
+        # cannot load a compatible cuBLAS runtime. Fall back automatically so
+        # a recording is never rejected just because optional GPU acceleration
+        # is unavailable.
+        global _whisper
+        if config.WHISPER_DEVICE != "cuda" or not _is_cuda_load_error(exc):
+            raise
+        log.warning("Whisper CUDA failed (%s); retrying this recording on CPU", exc)
+        _whisper = None
+        config.WHISPER_DEVICE = "cpu"
+        return _transcribe(audio16, language, on_progress)
 
 
 def ends_sentence(word: dict) -> bool:
