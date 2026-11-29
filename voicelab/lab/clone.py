@@ -94,7 +94,11 @@ def model_choices(state: dict | None) -> list[dict]:
             fits, note = False, "The clone server doesn’t offer it."
         else:
             fits, note = bool(served[model_id].get("fits")), served[model_id].get("note") or ""
-        out.append({"id": model_id, "label": f"{label} — Spanish clone", "kind": "clone", "fits": fits, "note": note})
+        # Qwen's Base models are multilingual. The same model is used for an
+        # English or Spanish narrator; the project's configured language tells
+        # Whisper and Qwen which language the recordings and samples use.
+        out.append({"id": model_id, "label": f"{label} — Qwen clone (English & Spanish)",
+                    "kind": "clone", "fits": fits, "note": note})
     out.append({"id": PIPER, "label": "Piper, trained (English bases only)", "kind": "piper", "fits": True,
                 "note": "Trains on this machine’s GPU for hours. Only English base accents are installed."})
     return out
@@ -243,7 +247,8 @@ def main(project_id: str) -> int:
                 ref.parent.mkdir(parents=True, exist_ok=True)
                 media.write_wav(ref, media.decode(paths[c["source_id"]], c["start"], c["end"] - c["start"],
                                                   rate=config.CLONE_RATE), config.CLONE_RATE)
-            rate, (audio,) = client(model).speak(model, ref, c["text"].strip(), [voices.sample_text()],
+            sample_text = project.get("sample_text") or voices.sample_text()
+            rate, (audio,) = client(model).speak(model, ref, c["text"].strip(), [sample_text],
                                                  language=config.VOICE_LANGUAGE)
             out = sample_path(project_id, model, c["id"])
             out.parent.mkdir(parents=True, exist_ok=True)

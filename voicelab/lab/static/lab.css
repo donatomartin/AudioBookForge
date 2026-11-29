@@ -4,6 +4,8 @@
 .brand-sub { color: var(--mute); font-weight: 500; font-size: 17px; margin-left: 4px; }
 .brand-sub::before { content: "/"; margin-right: 10px; color: var(--line); }
 .lab-h2 { margin: 30px 0 10px; font-size: 15px; font-weight: 600; }
+.list-heading { display: flex; align-items: center; gap: 10px; }
+.list-heading::after { content: ""; height: 1px; flex: 1; background: var(--line); }
 .drop-actions { display: flex; flex-direction: column; gap: 8px; }
 .drop-small { padding: 12px 16px; margin: 4px 0 10px; border-width: 1px; }
 .drop-small .drop-sub { margin: 0; }
@@ -20,14 +22,16 @@
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 6px 16px;
   align-items: center;
-  padding: 14px 18px;
+  padding: 16px 18px;
   background: var(--panel);
   border: 1px solid var(--line);
   border-radius: var(--radius-l);
   cursor: pointer;
+  transition: border-color 0.15s, transform 0.15s, box-shadow 0.15s;
 }
-.project:hover { border-color: var(--mute); }
-.project-side { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.project:hover { border-color: var(--mute); box-shadow: 0 8px 20px rgb(0 0 0 / 0.08); transform: translateY(-1px); }
+.project-side { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+.project-badges { display: flex; align-items: center; justify-content: flex-end; gap: 6px; flex-wrap: wrap; }
 .project-actions { display: flex; align-items: center; gap: 6px; }
 .project-name { margin: 0; font-weight: 600; font-size: 16px; }
 .project-name.unnamed { color: var(--mute); font-style: italic; font-weight: 500; }
@@ -52,6 +56,7 @@
 .clone-rows .q-text { font-size: 13px; color: var(--mute); margin-top: 2px; }
 .v-model { margin-top: 4px; padding: 2px 6px; font-size: 13px; max-width: 100%; }
 .v-name { margin: 0; font-weight: 500; }
+.voice-rows .v-name { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .v-meta { margin: 0; color: var(--mute); font-size: 13px; }
 
 .badge {
@@ -67,6 +72,12 @@
 .badge[data-tier="usable"], .badge[data-tier="Fair"] { background: color-mix(in srgb, var(--signal) 22%, var(--panel)); }
 .badge[data-tier="good"], .badge[data-tier="Good"] { background: color-mix(in srgb, var(--done) 25%, var(--panel)); }
 .badge[data-tier="great"], .badge[data-tier="Great"] { background: var(--done); color: #fff; }
+.usability { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); background: var(--panel); color: var(--mute); font-size: 12px; }
+.usability::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--mute); }
+.usability[data-state="usable"] { border-color: color-mix(in srgb, var(--done) 45%, var(--line)); background: color-mix(in srgb, var(--done) 12%, var(--panel)); color: var(--ink); }
+.usability[data-state="usable"]::before { background: var(--done); box-shadow: 0 0 0 3px color-mix(in srgb, var(--done) 16%, transparent); }
+.usability[data-state="waiting"] { background: color-mix(in srgb, var(--signal) 9%, var(--panel)); }
+.usability[data-state="waiting"]::before { background: var(--signal); }
 
 /* Cards -------------------------------------------------------------------------- */
 .lab-card {
@@ -83,6 +94,12 @@
 .model-field .hint { margin: 4px 0 0; }
 .name-card .auto-check { grid-column: 1 / -1; }
 .new-voice { display: grid; gap: 14px; }
+.new-voice { position: relative; overflow: hidden; background: linear-gradient(120deg, color-mix(in srgb, var(--signal) 8%, var(--panel)), var(--panel) 54%); }
+.new-voice-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+.eyebrow { margin: 0 0 3px; color: var(--signal); font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
+.new-voice-mark { display: grid; place-items: center; width: 38px; height: 38px; border: 1px solid color-mix(in srgb, var(--signal) 45%, var(--line)); border-radius: 10px; background: color-mix(in srgb, var(--signal) 12%, var(--panel)); color: var(--signal); }
+.new-voice-mark svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; }
+.new-voice-intro { max-width: 60ch; margin: -8px 0 0; color: var(--mute); }
 .lab-h2.first { margin-top: 0; }
 .auto-check { max-width: none; }
 .name-field > label { font-size: 15px; color: var(--ink); font-weight: 600; }
@@ -94,6 +111,26 @@
 .row-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; align-items: center; }
 .row-actions.end { justify-content: flex-end; margin: 6px 0 40px; }
 .row-actions a.quiet { color: inherit; text-decoration: none; }
+
+/* A short guided recording path: useful when the person has no existing
+   narration, and gives the analyser a varied, clean first take. */
+.recorder-card { background: linear-gradient(135deg, color-mix(in srgb, var(--signal) 6%, var(--panel)), var(--panel) 58%); }
+.recorder-card .card-head { align-items: flex-start; }
+.recorder-intro { margin: 3px 0 0; max-width: 58ch; }
+.recorder-state { font-size: 12px; }
+.recorder-state[data-state="recording"] { background: color-mix(in srgb, var(--fault) 20%, var(--panel)); color: var(--ink); }
+.recorder-state[data-state="recording"]::before { content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 5px; border-radius: 50%; background: var(--fault); animation: rec-pulse 1.2s ease-in-out infinite; }
+.practice-bar { display: flex; align-items: end; justify-content: space-between; gap: 12px; margin: 14px 0 8px; }
+.practice-language { width: min(240px, 100%); }
+.practice-language span { font-size: 13px; color: var(--mute); }
+.passage-count { margin: 0 0 8px; font-size: 12.5px; }
+.practice-text { min-height: 9em; padding: 12px; background: color-mix(in srgb, var(--paper) 70%, var(--panel)); line-height: 1.6; }
+.record-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+.record-actions audio { height: 36px; max-width: min(320px, 100%); }
+.record-note { margin: 10px 0 0; }
+@keyframes rec-pulse { 50% { opacity: 0.35; } }
+.clone-sample-text { margin: 14px 0 10px; }
+.clone-sample-text textarea { min-height: 6.5em; }
 
 /* Recordings ------------------------------------------------------------------------ */
 .sources li {
@@ -265,6 +302,7 @@
   /* Voices in the making: name and verdict on top, actions underneath. */
   .project { grid-template-columns: minmax(0, 1fr); padding: 14px 16px; gap: 10px; }
   .project-side { flex-direction: row; align-items: center; justify-content: space-between; gap: 10px; }
+  .project-badges { justify-content: flex-start; }
   .project-actions .icon, .project-actions .quiet { min-height: 44px; }
 
   /* Your voices: a row per voice, Rename and Remove side by side at full width. */
@@ -274,6 +312,11 @@
   .voice-btns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .voice-btns .quiet { min-height: 44px; font-size: 15px; }
   .row-actions .quiet, .row-actions .primary { min-height: 44px; }
+  .practice-bar { align-items: stretch; flex-direction: column; }
+  .practice-language { width: 100%; }
+  .practice-bar button, .record-actions > button { min-height: 44px; }
+  .record-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .record-actions audio { grid-column: 1 / -1; width: 100%; max-width: none; }
   .pick-foot button { min-height: 44px; }
   .drop-small { flex-direction: column; align-items: stretch; }
   .tier-labels { font-size: 11px; }

@@ -82,6 +82,7 @@ def project_json(p: dict, full: bool = False, choices: list[dict] | None = None)
         "accent": p["accent"], "status": p["status"], "progress": p["progress"], "message": p["message"],
         "voice_slug": p["voice_slug"], "updated": p["updated"], "created": p["created"],
         "auto_train": bool(p["auto_train"]), "picking": bool(p.get("picking")),
+        "sample_text": p.get("sample_text") or voices.sample_text(),
         "minutes": round(sum(float(s["duration"] or 0) for s in sources) / 60, 1),
         "usable_minutes": (p["readiness"] or {}).get("usable_minutes"),
         "rating": (p["readiness"] or {}).get("rating"),
@@ -191,6 +192,8 @@ def get_config():
         "train_max_minutes": config.TRAIN_MAX_MINUTES,
         "device": config.TRAIN_DEVICE,
         "audio_exts": sorted(AUDIO_EXTS),
+        "clone_language": config.VOICE_LANGUAGE,
+        "clone_languages": ["English", "Spanish"],
         # What a voice can be made with, and the clone server that makes cloned ones.
         "clone": clone.health(), "models": clone.model_choices(clone.health()),
     }
@@ -242,6 +245,7 @@ class ProjectPatch(BaseModel):
     auto_train: bool | None = None
     model: str | None = None  # a clone model, or "piper" (lab/clone.py)
     picking: bool | None = None  # only use the clips the owner approves
+    sample_text: str | None = None  # passage the clone candidates read
 
 
 def refresh_readiness(project_id: str) -> dict | None:
@@ -287,6 +291,12 @@ def patch_project(project_id: str, body: ProjectPatch):
         fields["model"] = body.model
     if body.picking is not None:
         fields["picking"] = int(body.picking)
+    if body.sample_text is not None:
+        text = " ".join(body.sample_text.split())[:1000]
+        if not text:
+            raise HTTPException(400, "The clone sample passage can’t be empty.")
+        if text != (project.get("sample_text") or voices.sample_text()):
+            fields.update(sample_text=text, clone=None)
     if fields:
         db.update_project(project_id, **fields)
     # A project made before Spanish clone support may have failed at the old

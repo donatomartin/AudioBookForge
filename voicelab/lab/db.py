@@ -88,13 +88,13 @@ CREATE TABLE IF NOT EXISTS jobs (
 # reference: the clips the owner marked as how the narrator should sound; every
 # clip is matched against them when picking.
 ADDED = {"projects": (("model", "TEXT"), ("clone", "TEXT"), ("picking", "INTEGER NOT NULL DEFAULT 0"),
-                      ("reference", "TEXT")),
+                       ("reference", "TEXT"), ("sample_text", "TEXT")),
          "clips": (("pick", "INTEGER"),)}
 
 JSON_FIELDS = {"readiness", "training", "quality", "tags", "gaps", "chapters", "clone", "reference"}
 PROJECT_COLUMNS = {"name", "name_source", "name_note", "accent", "status", "progress", "message",
-                   "readiness", "training", "quality", "voice_slug", "auto_train", "model", "clone", "picking",
-                   "reference"}
+                    "readiness", "training", "quality", "voice_slug", "auto_train", "model", "clone", "picking",
+                    "reference", "sample_text"}
 SOURCE_COLUMNS = {"filename", "path", "size", "received", "duration", "tags", "status", "done_until",
                   "last_end", "gaps", "message", "fingerprint", "chapters"}
 

@@ -59,7 +59,16 @@
     <!-- Every voice project, and a way to start one -->
     <section id="home">
       <section class="lab-card new-voice" aria-labelledby="new-head">
-        <h2 class="lab-h2 first" id="new-head">Make a new voice</h2>
+        <div class="new-voice-head">
+          <div>
+            <p class="eyebrow">Voice studio</p>
+            <h2 class="lab-h2 first" id="new-head">Make a new voice</h2>
+          </div>
+          <span class="new-voice-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M12 3v18M8 7v10M4 10v4M16 6v12M20 9v6"/></svg>
+          </span>
+        </div>
+        <p class="new-voice-intro">Turn clear narration into a voice you can use throughout Audiobook Forge.</p>
         <div class="field name-field">
           <label for="new-name">Name this voice</label>
           <input id="new-name" maxlength="80" placeholder="e.g. Grandpa reading" autocomplete="off">
@@ -76,12 +85,12 @@
             <button type="button" class="quiet" id="new-empty">Start without files</button>
           </div>
         </section>
-        <p class="hint name-note"><strong>Spanish own voice:</strong> choose a Qwen3-TTS “Spanish clone” model after adding recordings. Piper training currently has only US/UK English base accents.</p>
+        <p class="hint name-note"><strong>English or Spanish voice:</strong> choose a Qwen3-TTS clone after adding recordings. It uses the same multilingual Qwen model for both languages; Piper training currently has only US/UK English base accents.</p>
         <label class="check auto-check"><input type="checkbox" id="new-auto" checked> Make the voice as soon as the audio is ready</label>
       </section>
-      <h2 class="lab-h2" id="projects-head" hidden>Voices in the making</h2>
+      <h2 class="lab-h2 list-heading" id="projects-head" hidden>Voice projects</h2>
       <ol id="projects" class="projects"></ol>
-      <h2 class="lab-h2" id="voices-head" hidden>Your voices in Forge</h2>
+      <h2 class="lab-h2 list-heading" id="voices-head" hidden>Other voices in Forge</h2>
       <ol id="voices" class="voice-rows"></ol>
     </section>
 
@@ -101,7 +110,7 @@
         </div>
         <div class="field accent-field" id="p-clone-language" hidden>
           <label>Clone language</label>
-          <p class="hint">Spanish — Qwen3-TTS clone and previews</p>
+          <p class="hint" id="p-clone-language-note"></p>
         </div>
         <div class="field model-field">
           <label for="p-model">Model</label>
@@ -125,6 +134,36 @@
         <ol id="p-sources" class="sources"></ol>
         <p class="status-line" id="p-status" aria-live="polite"></p>
       </div>
+
+      <section class="lab-card recorder-card" aria-labelledby="record-head">
+        <div class="card-head">
+          <div>
+            <h3 id="record-head">Record a sample</h3>
+            <p class="hint recorder-intro">Read the full six-passage collection naturally in a quiet room (about eight to ten minutes). Each saved take is added to this voice’s recordings.</p>
+          </div>
+          <span class="badge recorder-state" id="rec-state" data-state="idle">Ready</span>
+        </div>
+        <div class="practice-bar">
+          <label class="field practice-language" for="p-practice-language">
+            <span>Reading language</span>
+            <select id="p-practice-language">
+              <option>English</option>
+              <option>Spanish</option>
+            </select>
+          </label>
+          <button type="button" class="quiet small" id="p-new-passage">New passage</button>
+        </div>
+        <p class="hint passage-count" id="p-passage-count"></p>
+        <textarea id="p-practice-text" class="practice-text" rows="5" readonly aria-label="Practice passage"></textarea>
+        <div class="record-actions">
+          <button type="button" class="primary" id="rec-start">Start recording</button>
+          <button type="button" class="quiet" id="rec-stop" hidden>Stop recording</button>
+          <audio id="rec-preview" controls hidden></audio>
+          <button type="button" class="quiet" id="rec-discard" hidden>Discard take</button>
+          <button type="button" class="primary" id="rec-save" hidden>Add recording</button>
+        </div>
+        <p class="hint record-note" id="rec-note">Your microphone is used only while recording. The take stays on this device until you choose Add recording.</p>
+      </section>
 
       <div class="lab-card" id="ready-card" hidden>
         <div class="card-head">
@@ -186,6 +225,11 @@
           <span class="badge" id="cl-badge" hidden></span>
         </div>
         <p class="status-line" id="cl-status" aria-live="polite"></p>
+        <div class="field clone-sample-text">
+          <label for="cl-text">Sample passage</label>
+          <textarea id="cl-text" rows="4" maxlength="1000" aria-describedby="cl-text-note"></textarea>
+          <p class="hint" id="cl-text-note">Every candidate reads this same passage. Changing it clears the current samples; make a new set to compare them.</p>
+        </div>
         <p class="hint" id="cl-hint" hidden>Each sample is the same passage, cloned from a different clip of the narrator. Play their clip, then the sample. Pick the one that sounds most like them: only that one goes into Forge.</p>
         <ol class="voice-rows clone-rows" id="cl-rows"></ol>
         <div class="row-actions">

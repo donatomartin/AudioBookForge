@@ -14,6 +14,12 @@ const S = {
   nameTimer: null,
   refreshing: false,
   again: false,
+  recorder: null,
+  recordStream: null,
+  recordChunks: [],
+  recordBlob: null,
+  recordUrl: null,
+  passage: { English: 0, Spanish: 0 },
 };
 const $ = (sel, root = document) => root.querySelector(sel);
 const ICONS = {
@@ -92,6 +98,138 @@ function bookOrder(a, b) {
   return a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: "base" });
 }
 const plural = (n, word) => `${n.toLocaleString()} ${word}${n === 1 ? "" : "s"}`;
+
+// Longer, natural passages with deliberately varied vowel and consonant sounds.
+// Cycling them gives a useful first collection without asking someone to invent
+// material while a microphone is running.
+const PRACTICE_PASSAGES = {
+  English: [
+    "Quiet morning rain tapped the window while Jack packed five blue books for the journey. Beyond the bridge, bright gulls wheeled above the shore, and the old clock chimed twelve. He checked each map, zipped his jacket, and waved to the neighbour watering yellow flowers. A quick breeze shook the beech trees; somewhere a dog barked, a truck changed gears, and a child laughed. By the time the clouds broke, the road was silver with water and the distant hills were clear. Jack paused at the gate, breathed slowly, and began the long walk toward the station.",
+    "The thoughtful baker chose fresh wheat, rich cream, and three ripe peaches before sunrise. She measured sugar carefully, whisked the mixture until it shone, and placed round loaves beside the warm brick oven. Outside, shoppers crossed the square with umbrellas and chatted about the weather. A young musician practised a quiet scale near the fountain, while two children asked whether the cinnamon rolls would be ready soon. The baker smiled, brushed flour from her sleeve, and shared a small sample with each of them. Later, when the market grew busy, every shelf held something golden, fragrant, and generously made.",
+    "After dusk, George drove north through foggy fields and narrow villages. A fox crossed the wet road, and distant thunder rolled over the hills before the first lamps appeared. He slowed near a wooden bridge, where dark water moved beneath reeds and willow branches. On the radio, a calm voice described tomorrow's weather: bright in the west, windy by evening, with frost possible before dawn. George remembered the old farmhouse, its blue door, and the kettle that always began to whistle just as guests arrived. When he reached the lane, he switched off the engine and listened to the rain fade into silence.",
+    "On Saturday afternoon, Maya and her brother repaired a small bicycle in the garage. The chain had slipped, the rear brake rubbed the wheel, and one bright red reflector was missing. They found a box of tools beneath a dusty shelf: pliers, screws, a wrench, spare bolts, and a tube of grease. Their grandfather explained each step without rushing, asking them to notice how the gears moved when the pedals turned. After a few careful adjustments, the bicycle rolled smoothly across the pavement. Maya rang the bell twice, thanked him, and promised to ride slowly past the busy crossing near the school.",
+    "The museum guide spoke clearly as the group entered the cool, high gallery. Glass cases held coins, shells, painted bowls, and a tiny bronze horse discovered beneath a field of wheat. Near the far wall, a huge map showed rivers, railways, forests, and towns that had changed names many times. Visitors leaned closer to read the faded labels and compare them with the modern streets outside. A woman in a green scarf asked an excellent question about the oldest bridge in the city. The guide nodded, then explained how builders had carried heavy stones across the water before cranes, engines, or electric lights existed.",
+    "At the edge of the harbour, Elena watched fishing boats return through the pale evening mist. Their engines hummed softly, and ropes creaked against the wooden posts. A gull swooped low, then rose above a row of cafés where waiters set out glasses and folded white napkins. Elena bought a warm drink and opened the letter she had carried all day. Its news was hopeful but unexpected, so she read it twice before calling her family. Across the bay, a lighthouse flashed once, then again. She tucked the letter into her pocket, chose a quieter street, and walked home beneath the first stars.",
+  ],
+  Spanish: [
+    "Javier llegó temprano al viejo puerto, con cinco cajas y un pequeño cuaderno azul. Junto al muelle, las gaviotas giraban sobre el agua mientras sonaban las campanas. Revisó los mapas, cerró la chaqueta y saludó a la vecina que regaba sus flores amarillas. Una brisa ligera movió los árboles; en la calle se oyó un perro, un camión que cambiaba de marcha y la risa de unos niños. Cuando las nubes se abrieron, el camino brillaba por la lluvia y las montañas aparecieron nítidas. Javier respiró hondo y comenzó a caminar hacia la estación.",
+    "Antes del amanecer, Rosa eligió harina fresca, crema suave y tres melocotones maduros para la panadería. Midió el azúcar con cuidado, batió la mezcla hasta que quedó brillante y dejó los panes junto al horno de ladrillo. Afuera, los clientes cruzaban la plaza con paraguas y hablaban del tiempo. Cerca de la fuente, un joven músico practicaba una escala tranquila, mientras dos niños preguntaban si los rollos de canela estarían listos pronto. Rosa sonrió, se limpió la harina de la manga y les dio una pequeña muestra. Más tarde, cada estante quedó lleno de pan dorado y fragante.",
+    "Al caer la noche, Beatriz siguió el camino hacia Zaragoza entre campos cubiertos de niebla. Vio un zorro junto a la carretera y oyó un trueno lejano antes de encontrar las primeras luces del pueblo. Redujo la velocidad cerca de un puente de madera, donde el río oscuro pasaba entre juncos y ramas de sauce. En la radio, una voz serena anunciaba sol en el oeste, viento por la tarde y heladas antes del amanecer. Beatriz recordó la vieja casa, su puerta azul y la tetera que silbaba cuando llegaban visitas. Al final del camino apagó el motor y escuchó cómo cesaba la lluvia.",
+    "El sábado por la tarde, Lucía y su hermano arreglaron una bicicleta pequeña en el garaje. La cadena se había salido, el freno trasero rozaba la rueda y faltaba un reflector rojo. Debajo de una estantería encontraron una caja de herramientas: alicates, tornillos, una llave inglesa, tuercas y un poco de grasa. Su abuelo explicó cada paso sin prisa y les pidió que observaran cómo cambiaban los engranajes al mover los pedales. Después de varios ajustes, la bicicleta avanzó sin ruido por la acera. Lucía tocó el timbre dos veces, dio las gracias y prometió cruzar con cuidado junto a la escuela.",
+    "La guía del museo habló con claridad cuando el grupo entró en la sala alta y fresca. En las vitrinas había monedas, conchas, cuencos pintados y un pequeño caballo de bronce encontrado bajo un campo de trigo. Junto a la pared, un mapa enorme mostraba ríos, ferrocarriles, bosques y ciudades que habían cambiado de nombre muchas veces. Los visitantes se acercaron para leer las etiquetas antiguas y compararlas con las calles modernas. Una mujer con una bufanda verde preguntó por el puente más viejo de la ciudad. La guía explicó cómo transportaban piedras pesadas antes de que existieran grúas, motores y luz eléctrica.",
+    "A la orilla del puerto, Elena observó cómo regresaban los barcos de pesca entre la niebla de la tarde. Los motores sonaban despacio y las cuerdas crujían contra los postes de madera. Una gaviota bajó sobre el agua y volvió a elevarse frente a los cafés, donde los camareros colocaban vasos y servilletas blancas. Elena compró una bebida caliente y abrió la carta que había llevado todo el día. Las noticias eran esperanzadoras, aunque inesperadas, y la leyó dos veces antes de llamar a su familia. Al otro lado de la bahía, el faro brilló una vez y luego otra. Elena guardó la carta y volvió a casa bajo las primeras estrellas.",
+  ],
+};
+
+// Each companion paragraph brings a passage to roughly 180 words and adds
+// different consonant clusters, vowels, names and sentence rhythms. Together
+// the six passages provide about eight to ten minutes of varied speech.
+const PRACTICE_EXTENSIONS = {
+  English: [
+    "On the platform, he bought a newspaper, asked which train stopped at Brighton, and thanked the guard for checking his ticket. An elderly woman nearby described a garden full of roses, beans, and buzzing bees. Jack listened with interest, then watched fields, fences, and slow grey streams slide past the clean glass.",
+    "Near noon, a chef from the hotel ordered twelve rolls, two rye loaves, and a box of delicate biscuits for a wedding breakfast. The baker wrote each request carefully, checked the change twice, and wished the cheerful customer a peaceful afternoon. Behind her, the mixer hummed while fresh butter melted into a bright yellow glaze.",
+    "Inside, he lit a lamp, fed the black cat, and placed wet boots beside the hearth. His sister phoned from Glasgow with news about a new job, a noisy puppy, and plans for a family lunch in June. George laughed, wrote the date on the kitchen calendar, and put a kettle on for tea.",
+    "Before supper, they cleaned the muddy frame, pumped both tyres, and practised using hand signals in the empty car park. A passing cyclist praised their work and reminded them to wear helmets after dark. Maya checked the front light, squeezed both brakes, and rode a careful figure eight beside the painted white lines.",
+    "In the final room, children sketched a ship with charcoal pencils and chose postcards for their grandparents. The guide asked everyone to notice the quiet detail in a silver ring, a carved box, and a faded photograph of the first railway station. Outside, bells rang from the square as the museum doors closed gently behind them.",
+    "At home, she washed a blue cup, watered the plants, and wrote three questions in her notebook. Tomorrow she would visit the library, speak with her friend, and make a careful decision. Before sleeping, Elena opened the window a little and heard the harbour bell, the wind, and one late bicycle on the stones.",
+  ],
+  Spanish: [
+    "En el andén compró un periódico, preguntó qué tren paraba en Barcelona y agradeció al revisor que comprobara su billete. Una mujer mayor habló de un jardín con rosas, judías y abejas. Javier la escuchó con interés mientras veía campos, vallas y arroyos grises pasar detrás del cristal limpio.",
+    "Cerca del mediodía, un cocinero del hotel pidió doce bollos, dos panes de centeno y una caja de galletas para un desayuno de boda. Rosa anotó cada encargo, contó el cambio dos veces y deseó una tarde tranquila al cliente. Detrás de ella, la batidora sonaba mientras la mantequilla fresca se derretía en un glaseado amarillo.",
+    "Dentro de la casa encendió una lámpara, dio de comer al gato negro y dejó las botas mojadas junto al fuego. Su hermana llamó desde Granada con noticias de un empleo nuevo, un cachorro ruidoso y una comida familiar en junio. Beatriz se rió, escribió la fecha en el calendario de la cocina y puso agua para el té.",
+    "Antes de cenar, limpiaron el barro del cuadro, inflaron las dos ruedas y practicaron señales con las manos en un aparcamiento vacío. Un ciclista que pasaba elogió su trabajo y les recordó que usaran casco al anochecer. Lucía revisó la luz delantera, apretó los frenos y dibujó un ocho cuidadoso entre las líneas blancas.",
+    "En la última sala, unos niños dibujaron un barco con lápices de carbón y eligieron postales para sus abuelos. La guía pidió a todos que observaran los detalles de un anillo de plata, una caja tallada y una fotografía antigua de la primera estación. Afuera sonaron las campanas de la plaza cuando las puertas del museo se cerraron.",
+    "En casa, lavó una taza azul, regó las plantas y escribió tres preguntas en su cuaderno. Al día siguiente visitaría la biblioteca, hablaría con su amiga y tomaría una decisión con calma. Antes de dormir, Elena abrió un poco la ventana y escuchó la campana del puerto, el viento y una bicicleta tardía sobre las piedras.",
+  ],
+};
+for (const language of Object.keys(PRACTICE_PASSAGES)) {
+  PRACTICE_PASSAGES[language] = PRACTICE_PASSAGES[language].map(
+    (passage, index) => `${passage} ${PRACTICE_EXTENSIONS[language][index]}`);
+}
+
+function currentPassage() {
+  const language = $("#p-practice-language").value;
+  const passages = PRACTICE_PASSAGES[language] || PRACTICE_PASSAGES.English;
+  return passages[S.passage[language] % passages.length];
+}
+
+function showPassage(next = false) {
+  const language = $("#p-practice-language").value;
+  if (next) S.passage[language] = (S.passage[language] || 0) + 1;
+  $("#p-practice-text").value = currentPassage();
+  const number = (S.passage[language] % PRACTICE_PASSAGES[language].length) + 1;
+  $("#p-passage-count").textContent = `Passage ${number} of ${PRACTICE_PASSAGES[language].length}. Read every passage for broad sound coverage.`;
+}
+
+function setRecorderState(state, note = "") {
+  const badge = $("#rec-state");
+  const labels = { idle: "Ready", recording: "Recording", review: "Take ready" };
+  badge.dataset.state = state;
+  badge.textContent = labels[state] || "Ready";
+  $("#rec-start").hidden = state !== "idle";
+  $("#rec-stop").hidden = state !== "recording";
+  $("#rec-preview").hidden = state !== "review";
+  $("#rec-discard").hidden = state !== "review";
+  $("#rec-save").hidden = state !== "review";
+  if (note) $("#rec-note").textContent = note;
+}
+
+function clearTake() {
+  if (S.recordUrl) URL.revokeObjectURL(S.recordUrl);
+  S.recordUrl = null;
+  S.recordBlob = null;
+  const preview = $("#rec-preview");
+  preview.removeAttribute("src");
+  preview.load();
+  setRecorderState("idle", "Your microphone is used only while recording. The take stays on this device until you choose Add recording.");
+}
+
+async function startRecording() {
+  if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
+    toast("This browser can’t record audio here. Use Choose files to add a recording instead.", true);
+    return;
+  }
+  try {
+    S.recordStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    const mimeType = MediaRecorder.isTypeSupported("audio/webm;codecs=opus") ? "audio/webm;codecs=opus" : "";
+    S.recordChunks = [];
+    S.recorder = new MediaRecorder(S.recordStream, mimeType ? { mimeType } : undefined);
+    S.recorder.addEventListener("dataavailable", (e) => { if (e.data.size) S.recordChunks.push(e.data); });
+    S.recorder.addEventListener("stop", () => {
+      S.recordStream?.getTracks().forEach((track) => track.stop());
+      S.recordStream = null;
+      S.recordBlob = new Blob(S.recordChunks, { type: S.recorder?.mimeType || "audio/webm" });
+      S.recordUrl = URL.createObjectURL(S.recordBlob);
+      $("#rec-preview").src = S.recordUrl;
+      setRecorderState("review", "Listen to the take, then add it to this voice’s recordings or discard it.");
+    }, { once: true });
+    S.recorder.start();
+    setRecorderState("recording", "Recording from your microphone. Read the passage naturally, then stop when you are done.");
+  } catch (err) {
+    toast(err.name === "NotAllowedError" ? "Microphone access was not allowed." : "Couldn’t start the microphone.", true);
+    S.recordStream?.getTracks().forEach((track) => track.stop());
+    S.recordStream = null;
+  }
+}
+
+function stopRecording() {
+  if (S.recorder?.state === "recording") S.recorder.stop();
+}
+
+async function saveRecording() {
+  if (!S.recordBlob || !S.current) return;
+  const save = $("#rec-save");
+  save.disabled = true;
+  try {
+    const language = $("#p-practice-language").value.toLowerCase();
+    const file = new File([S.recordBlob], `forge-${language}-recording-${Date.now()}.webm`, { type: S.recordBlob.type || "audio/webm" });
+    await uploadFiles(S.current, [file]);
+    clearTake();
+    toast("Recording added. Forge will listen to it with your other samples.");
+  } finally {
+    save.disabled = false;
+  }
+}
 
 // ------------------------------------------------------------------ playing
 function stopAudio() {
@@ -212,20 +350,35 @@ function trainFurther(p) {
   return btn;
 }
 
+function usabilityBadge(usable) {
+  const text = usable ? "Usable in Forge" : "Not usable yet";
+  return el("span", { class: "badge usability", dataset: { state: usable ? "usable" : "waiting" },
+    textContent: text, title: usable
+      ? "This voice is available to select for books in Audiobook Forge."
+      : "Finish making the voice and choose a version before it can be used in Audiobook Forge." });
+}
+
 function renderHome() {
+  // A project is the source of truth for a voice made here. Once its finished
+  // voice is in Forge, keep the project row rather than showing the same voice
+  // again in the exported-voices list below.
+  const installedSlugs = new Set(S.voices.map((v) => v.slug));
   const list = $("#projects");
   list.replaceChildren(...S.projects.map((p) => {
+    const usable = Boolean(p.voice_slug && installedSlugs.has(p.voice_slug));
     const li = el("li", { class: "project", dataset: { status: p.status }, tabIndex: 0 },
       el("div", {},
         el("p", { class: "project-name" + (p.name ? "" : " unnamed"), textContent: p.name || "Voice without a name yet" }),
         el("p", { class: "project-line", textContent: projectLine(p) +
           (p.minutes && !["analyzing", "training"].includes(p.status) ? ` ${mins(p.minutes)} of recordings.` : "") })),
       el("div", { class: "project-side" },
-        // A trained voice's verdict, else how much clear audio there is.
-        p.rating ? (() => {
+        el("div", { class: "project-badges" },
+          usabilityBadge(usable),
+          // A trained voice's verdict, else how much clear audio there is.
+          ...(p.rating ? [(() => {
           const overall = isClone(p.model) ? null : p.quality_overall;
           return el("span", { class: "badge", dataset: { tier: overall || p.rating.key }, textContent: overall || p.rating.label });
-        })() : el("span"),
+          })()] : [])),
         el("div", { class: "project-actions" }, sampleButton(p), trainFurther(p))));
     li.addEventListener("click", () => openProject(p.id));
     li.addEventListener("keydown", (e) => { if (e.key === "Enter") openProject(p.id); });
@@ -233,8 +386,9 @@ function renderHome() {
   }));
   $("#projects-head").hidden = S.projects.length === 0;
 
+  const standaloneVoices = S.voices.filter((v) => !S.projects.some((p) => p.voice_slug === v.slug));
   const voices = $("#voices");
-  voices.replaceChildren(...S.voices.map((v) => {
+  voices.replaceChildren(...standaloneVoices.map((v) => {
     const sample = playButton(`/api/voices/${v.slug}/sample`, `Play a 10-second sample of ${v.name}`);
     const rename = el("button", { type: "button", class: "quiet small", textContent: "Rename" });
     const remove = el("button", { type: "button", class: "quiet small danger", textContent: "Remove" });
@@ -260,12 +414,12 @@ function renderHome() {
       });
     }
     return el("li", {}, sample,
-      el("div", {}, el("p", { class: "v-name", textContent: v.name }),
+      el("div", {}, el("p", { class: "v-name" }, el("span", { textContent: v.name }), usabilityBadge(true)),
         el("p", { class: "v-meta", textContent: v.kind === "clone" ? `Cloned, ${v.language}${gone}` : `Trained with Piper, ${v.size_mb} MB${gone}` }),
         model),
       el("div", { class: "voice-btns" }, rename, remove));
   }));
-  $("#voices-head").hidden = S.voices.length === 0;
+  $("#voices-head").hidden = standaloneVoices.length === 0;
 }
 
 async function removeVoice(v) {
@@ -746,11 +900,20 @@ function renderSpark(history) {
 
 // A cloned voice: the clips of the narrator tried as its reference, each with
 // the same sample passage, to pick one by ear.
+async function saveCloneText() {
+  const text = $("#cl-text").value.trim();
+  if (!S.current || !text || text === (S.detail?.sample_text || "")) return;
+  S.detail = await api(`/api/projects/${S.current}`, { method: "PATCH", json: { sample_text: text } });
+  renderProject();
+}
+
 function renderClone(d) {
   const clone = isClone(d.model);
   $("#clone-card").hidden = !clone;
   if (!clone) return;
   const c = d.clone || {};
+  const sampleText = $("#cl-text");
+  if (document.activeElement !== sampleText) sampleText.value = d.sample_text || "";
   const rows = c.candidates || [];
   const choice = modelChoice(d.model);
   const real = c.real_likeness;
@@ -870,12 +1033,14 @@ function renderProject() {
   model.disabled = d.status === "training";
   const choice = modelChoice(d.model);
   $("#p-model-note").textContent = d.status === "training" ? "Fixed while it trains."
-    : choice?.kind === "clone" ? "Cloned from one clip of the narrator in Spanish: no training." : "Trained on this machine for hours (Piper’s installed bases are English).";
+    : choice?.kind === "clone" ? "One multilingual Qwen model clones English and Spanish narrators; no training."
+      : "Trained on this machine for hours (Piper’s installed bases are English).";
   const accent = $("#p-accent");
   const accentField = $("#p-accent-field");
   const cloneLanguage = $("#p-clone-language");
   accentField.hidden = clone;
   cloneLanguage.hidden = !clone;
+  $("#p-clone-language-note").textContent = `English and Spanish use the same Qwen model. This project is set up for ${S.cfg.clone_language || "English"}.`;
   if (!clone) {
     if (accent.options.length !== S.cfg.accents.length) {
       accent.replaceChildren(...S.cfg.accents.map((a) => el("option", { value: a.id, textContent: a.label })));
@@ -924,6 +1089,10 @@ function goHome() {
   if (location.hash) history.pushState(null, "", location.pathname);
   S.current = null;
   S.detail = null;
+  if (S.recorder?.state === "recording") S.recorder.stop();
+  S.recordStream?.getTracks().forEach((track) => track.stop());
+  S.recordStream = null;
+  clearTake();
   stopAudio();
   $("#project").hidden = true;
   $("#home").hidden = false;
@@ -1105,9 +1274,22 @@ function wire() {
     } catch (err) { fail(err); refresh(); }
   });
   $("#cl-make").addEventListener("click", async () => {
-    try { S.detail = await api(`/api/projects/${S.current}/clone`, { method: "POST" }); renderProject(); }
+    try {
+      await saveCloneText();
+      S.detail = await api(`/api/projects/${S.current}/clone`, { method: "POST" });
+      renderProject();
+    }
     catch (err) { fail(err); }
   });
+  $("#cl-text").addEventListener("change", () => saveCloneText().catch(fail));
+  $("#p-practice-language").value = PRACTICE_PASSAGES[S.cfg.clone_language] ? S.cfg.clone_language : "English";
+  showPassage();
+  $("#p-practice-language").addEventListener("change", () => showPassage());
+  $("#p-new-passage").addEventListener("click", () => showPassage(true));
+  $("#rec-start").addEventListener("click", startRecording);
+  $("#rec-stop").addEventListener("click", stopRecording);
+  $("#rec-discard").addEventListener("click", clearTake);
+  $("#rec-save").addEventListener("click", () => saveRecording().catch(fail));
   $("#stop-listening").addEventListener("click", async () => {
     try { S.detail = await api(`/api/projects/${S.current}/stop-listening`, { method: "POST" }); renderProject(); }
     catch (err) { fail(err); }
