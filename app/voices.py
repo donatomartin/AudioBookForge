@@ -17,6 +17,9 @@ ENGINE_GROUPS = {"kokoro": "Kokoro (most natural)", "piper": "Piper (fastest)"}
 CUSTOM_GROUP = "Your voices"
 KOKORO_LANG_TO_ISO = {"a": "en", "b": "en", "e": "es", "f": "fr", "h": "hi",
                        "i": "it", "j": "ja", "p": "pt", "z": "zh"}
+LANGUAGE_NAMES = {"en": "English", "es": "Spanish", "fr": "French", "de": "German", "it": "Italian", "pt": "Portuguese",
+                  "ja": "Japanese", "zh": "Chinese", "ko": "Korean", "ru": "Russian", "hi": "Hindi", "nl": "Dutch",
+                  "pl": "Polish", "tr": "Turkish", "ar": "Arabic", "ca": "Catalan", "uk": "Ukrainian", "sv": "Swedish"}
 QWEN_LANG_TO_ISO = {"chinese": "zh", "english": "en", "japanese": "ja", "korean": "ko",
                     "german": "de", "french": "fr", "russian": "ru", "portuguese": "pt",
                     "spanish": "es", "italian": "it"}
@@ -70,12 +73,11 @@ def _cloned_voices() -> dict[str, dict]:
             continue
         name = str(info.get("name") or folder.name).strip()
         voice_id = f"clone-{folder.name}"
-        match = info.get("match")
-        label = f"{name} · cloned" + (f" · {round(match * 100)}% match" if isinstance(match, (int, float)) else "")
+        language = str(info.get("language") or "English")
         found[voice_id] = {
-            "id": voice_id, "label": label, "engine": "clone", "model": model,
+            "id": voice_id, "label": f"{name} ({language})", "engine": "clone", "model": model,
             "ref_audio": str(ref), "ref_text": ref_text, "narrator": name, "group": CUSTOM_GROUP,
-            "moods": [], "language": str(info.get("language") or "English"),
+            "moods": [], "language": language,
             "rev": rev,  # another model or reference clip: new audio, not the old from the cache
         }
     return found
@@ -93,13 +95,11 @@ def _custom_voices() -> dict[str, dict]:
         forge = info.get("forge") or {}
         name = str(forge.get("name") or model.stem).strip()
         voice_id = f"custom-{model.stem}"
-        # How much it sounds like the narrator, from the voice creator's measured check.
-        match = forge.get("match")
-        label = f"{name} · {round(match * 100)}% match" if isinstance(match, (int, float)) else name
+        iso = str((info.get("espeak") or {}).get("voice") or "en")[:2]
         found[voice_id] = {
-            "id": voice_id, "label": label, "engine": "piper", "model": str(model),
+            "id": voice_id, "label": f"{name} ({LANGUAGE_NAMES.get(iso, iso.upper())})", "engine": "piper", "model": str(model),
             "narrator": name, "group": CUSTOM_GROUP, "moods": [],
-            "language": str((info.get("espeak") or {}).get("voice") or "en")[:2],
+            "language": iso,
             "rev": rev,  # a retrained voice gets new audio, not the old one from the cache
         }
     return found
@@ -118,11 +118,11 @@ def _kokoro_voices() -> dict[str, dict]:
             continue  # half-copied or removed meanwhile
         name = str(info.get("name") or pack.stem).strip()
         voice_id = f"custom-{pack.stem}"
-        match = info.get("match")
-        label = f"{name} · Kokoro" + (f" · {round(match * 100)}% match" if isinstance(match, (int, float)) else "")
+        lang = str(info.get("lang") or "a")
+        language = LANGUAGE_NAMES.get(KOKORO_LANG_TO_ISO.get(lang, "en"), "English")
         found[voice_id] = {
-            "id": voice_id, "label": label, "engine": "kokoro", "voice": str(pack),
-            "lang": str(info.get("lang") or "a"), "narrator": name, "group": CUSTOM_GROUP, "moods": [],
+            "id": voice_id, "label": f"{name} ({language})", "engine": "kokoro", "voice": str(pack),
+            "lang": lang, "narrator": name, "group": CUSTOM_GROUP, "moods": [],
             "rev": rev,  # a better voicepack later: new audio, not the old from the cache
         }
     return found

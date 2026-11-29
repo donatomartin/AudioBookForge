@@ -146,7 +146,7 @@ def listing() -> list[dict]:
         slug = meta.parent.name
         out.append({"slug": slug, "id": f"clone-{slug}", "kind": "clone", "model": data.get("model"),
                     "match": data.get("match"), "name": data.get("name") or slug, "project": data.get("project"),
-                    "clip": data.get("clip"), "installed": data.get("installed"),
+                    "language": data.get("language") or "English", "clip": data.get("clip"), "installed": data.get("installed"),
                     "size_mb": round(ref.stat().st_size / 1e6, 1)})
     return out
 

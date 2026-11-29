@@ -260,8 +260,8 @@ function renderHome() {
       });
     }
     return el("li", {}, sample,
-      el("div", {}, el("p", { class: "v-name", textContent: v.match !== null && v.match !== undefined ? `${v.name} · ${pct(v.match)} match` : v.name }),
-        el("p", { class: "v-meta", textContent: v.kind === "clone" ? `Cloned${gone}` : `Trained with Piper, ${v.size_mb} MB${gone}` }),
+      el("div", {}, el("p", { class: "v-name", textContent: v.name }),
+        el("p", { class: "v-meta", textContent: v.kind === "clone" ? `Cloned, ${v.language}${gone}` : `Trained with Piper, ${v.size_mb} MB${gone}` }),
         model),
       el("div", { class: "voice-btns" }, rename, remove));
   }));
