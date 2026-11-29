@@ -69,7 +69,9 @@
 .r-back:hover, .r-tool:hover, .r-tool[aria-expanded="true"], .r-tool:popover-open { background: var(--track); }
 .r-aa { font-size: 20px; font-weight: 600; line-height: 1; letter-spacing: -0.02em; }
 .r-aa small { font-size: 14px; font-weight: 500; }
+#r-voice-name { max-width: 15ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 960px) { .r-tool-label { display: none; } }
+@media (max-width: 960px) { #r-voice-name { display: block; max-width: 11ch; } }
 
 /* Text size and colours, in a panel under the header. */
 .r-display {

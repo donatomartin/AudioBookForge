@@ -981,6 +981,21 @@ function voiceLabel(voiceId, moodId) {
   return v ? v.label + (m ? `, ${m.label.toLowerCase()}` : "") : voiceId;
 }
 
+const versionAvailable = (v) => v.available ?? (v.size !== null && v.size !== undefined);
+
+// Match the book list: the selected voice is the book setting, even while its
+// replacement audio is still being made.
+function activeVoice(book) {
+  return book;
+}
+
+function updateVoiceButton() {
+  const active = activeVoice(R.book);
+  const label = active.name || voiceLabel(active.voice, active.mood);
+  $("#r-voice-name").textContent = label;
+  $("#r-voice-btn").title = `Change the voice (currently ${label})`;
+}
+
 async function openVoices() {
   if (!R.cfg) R.cfg = await api("/api/config");
   $("#r-voice .make-voice").hidden = !R.cfg.voicelab;
@@ -989,14 +1004,14 @@ async function openVoices() {
   $("#r-voice-offline").hidden = true;
   const order = (v) => (v.group === "Your voices" ? -1 : v.group.startsWith("Kokoro") ? 0 : 1);  // your own voices first
   // Voices the book is already made in (at this speed, from today's text) switch at once.
-  const made = (R.book.versions || []).filter((x) => !x.outdated && x.speed === (R.book.speed || 1));
-  const playing = made.find((x) => x.current);
+  const made = (R.book.versions || []).filter((x) => versionAvailable(x) && !x.outdated && x.speed === (R.book.speed || 1));
+  const active = activeVoice(R.book);
   const ready = [];
   const others = [];
   for (const v of [...R.cfg.voices].sort((a, b) => order(a) - order(b))) {
     for (const m of v.moods.length ? v.moods : [null]) {
       const copy = made.find((x) => x.voice === v.id && (x.mood || null) === (m?.id || null));
-      const current = playing ? copy === playing : v.id === R.book.voice && (!m || m.id === R.book.mood);
+      const current = v.id === active.voice && (!m || m.id === active.mood);
       // The voice's saved sample: the same 10-second passage in every voice, made ahead of time.
       const query = new URLSearchParams({ voice: v.id, seconds: 10, speed: 1, ...(m ? { mood: m.id } : {}) });
       const play = el("button", { type: "button", class: "icon play", "aria-label": `Play ${v.label}${m ? `, ${m.label}` : ""}` });
@@ -1123,6 +1138,7 @@ async function swapToNewVersion(label) {
     if (wasPlaying) audio.play().catch(() => {});
   }, { once: true });
   updateMediaMeta();
+  updateVoiceButton();
   $("#r-revoice").hidden = true;
   toast(`Now reading in ${label}`);
 }
@@ -1367,6 +1383,8 @@ async function init() {
   $("#r-book").textContent = title;
   document.title = `${title}: Read along`;
   $("#r-voice-btn").hidden = R.book.kind === "audio";  // it has its own narration
+  R.cfg = await api("/api/config").catch(() => null);
+  if (R.book.kind !== "audio") updateVoiceButton();
   try {
     ({ map: R.map, etag: R.etag } = await loadMap());
   } catch (err) {
